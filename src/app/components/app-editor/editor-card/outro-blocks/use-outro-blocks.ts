@@ -4,6 +4,7 @@ import type { DragEndEvent } from "@dnd-kit/react";
 import { isSortable } from "@dnd-kit/react/sortable";
 import { useFieldArray, useFormContext } from "react-hook-form";
 import type { OutroBlock } from "@/_schemas";
+import { useKarakeepEnabled } from "@/app/features/karakeep";
 import { createBlankOutroBlock } from "@/app/features/page/lib/outro-block";
 
 function cloneBlocks(items: OutroBlock[]) {
@@ -36,6 +37,15 @@ export function useOutroBlocks() {
     append(createBlankOutroBlock());
   }, [append]);
 
+  const appendBlocks = useCallback(
+    (blocks: OutroBlock[]) => {
+      append(blocks);
+    },
+    [append],
+  );
+
+  const karakeepEnabled = useKarakeepEnabled();
+
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
       if (event.canceled) {
@@ -59,6 +69,8 @@ export function useOutroBlocks() {
   return {
     fields,
     addBlock,
+    appendBlocks,
+    karakeepEnabled,
     removeBlock,
     handleDragEnd,
   };

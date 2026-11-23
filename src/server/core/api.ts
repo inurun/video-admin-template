@@ -15,6 +15,7 @@ import {
 import { avatarExpressionApp } from "@/server/features/avatar-expression";
 import { bgmApp } from "@/server/features/bgm";
 import { hfPreviewApp } from "@/server/features/hf-preview";
+import { karakeepApp } from "@/server/features/karakeep";
 import { nicoadApp } from "@/server/features/nicoad";
 import { niconicoCommentsApp } from "@/server/features/niconico-comments";
 import { ogpApp } from "@/server/features/ogp";
@@ -87,6 +88,7 @@ function createApi() {
     .route("/", bgmApp)
     .route("/", weatherApp)
     .route("/", ogpApp)
+    .route("/", karakeepApp)
     .route("/", nicoadApp)
     .route("/", niconicoCommentsApp)
     .route("/", scheduleApp)

@@ -7,6 +7,8 @@ export type ServerEnv = {
   HAQUMEI_API_URL?: string;
   OPENROUTER_API_KEY?: string;
   VOICEPEAK_PATH?: string;
+  KARAKEEP_API_ADDR?: string;
+  KARAKEEP_API_KEY?: string;
 };
 
 const serverEnvKeys = [
@@ -15,6 +17,8 @@ const serverEnvKeys = [
   "HAQUMEI_API_URL",
   "OPENROUTER_API_KEY",
   "VOICEPEAK_PATH",
+  "KARAKEEP_API_ADDR",
+  "KARAKEEP_API_KEY",
 ] as const satisfies readonly (keyof ServerEnv)[];
 
 function trimEnvValue(value: string | undefined) {

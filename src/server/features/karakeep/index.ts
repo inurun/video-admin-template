@@ -1,0 +1,1 @@
+export { karakeepApp } from "./route";
