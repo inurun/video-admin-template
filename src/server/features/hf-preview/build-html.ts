@@ -42,6 +42,8 @@ const toCssString = (value: string) =>
  * Declaring the family keeps the HF compiler from substituting a web font (it fetched
  * LINE Seed JP from Google Fonts). `local(<family>)` does not match a face, so Chrome falls
  * back to the installed family with all its weights — the same lookup Remotion renders with.
+ * Render only: Firefox binds the family to that one face and loses the other weights, so the
+ * preview leaves the installed families alone.
  */
 const fontFaceRule = (family: string) =>
   `@font-face { font-family: ${toCssString(family)}; src: local(${toCssString(family)}); }`;
@@ -106,7 +108,7 @@ export function buildCompositionHtml(input: BuildCompositionHtmlInput) {
       #${HF_AUDIO_CONTAINER_ID} {
         display: none;
       }
-      ${SYSTEM_FONT_FAMILIES.map(fontFaceRule).join("\n      ")}
+      ${mode === "render" ? SYSTEM_FONT_FAMILIES.map(fontFaceRule).join("\n      ") : ""}
     </style>
     ${head.join("\n    ")}
   </head>

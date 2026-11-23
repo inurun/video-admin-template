@@ -175,11 +175,18 @@ describe("buildCompositionHtml", () => {
     });
   });
 
-  it("declares the system font families so the HF compiler keeps them", () => {
-    const html = build();
-    expect(html).toContain(
-      '@font-face { font-family: "LINE Seed JP"; src: local("LINE Seed JP"); }',
-    );
+  it("declares the system font families only for render, so the HF compiler keeps them", () => {
+    const rule = '@font-face { font-family: "LINE Seed JP"; src: local("LINE Seed JP"); }';
+    const render = buildCompositionHtml({
+      project,
+      timeline,
+      schedules,
+      fps: 30,
+      mode: "render",
+      assets: { styles: [], scripts: [] },
+    });
+    expect(render).toContain(rule);
+    expect(build()).not.toContain("@font-face");
   });
 
   it("opts render into HF's browser media probe only for rich-text videos", () => {
