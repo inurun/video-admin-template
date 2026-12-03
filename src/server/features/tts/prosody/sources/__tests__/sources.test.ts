@@ -19,6 +19,7 @@ function stubFetch(pcm = Buffer.from([1, 0, 2, 0])) {
 describe("prosody sources", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it("asks Eleven v4 Turbo with the voice settings, seed and context, as a 24 kHz WAV", async () => {
@@ -99,6 +100,37 @@ describe("prosody sources", () => {
     expect(drama3Source.spell("早急に相殺した", kana, readings)).toContain("<|phoneme_start|>");
     expect(s3ProSource.spell("早急に相殺した", kana, readings)).toBe(
       drama3Source.spell("早急に相殺した", kana, readings),
+    );
+  });
+
+  it("reads with Drama 3 at once when the free S3 Pro is rate limited", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetchMock = vi.fn(async (_url: string, init: RequestInit) =>
+      JSON.parse(String(init.body)).model === "fish-audio/s3-pro:free"
+        ? new Response("rate limited", { status: 429 })
+        : new Response(Buffer.from([1, 0])),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const wav = await s3ProSource.synthesize(env, { text: "犬", voice: "fish-id", tag: "" });
+
+    const models = fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init.body)).model);
+    expect(models).toEqual(["fish-audio/s3-pro:free", "fish-audio/drama-3"]);
+    expect(JSON.parse(String(fetchMock.mock.calls[1]![1].body))).toMatchObject({
+      input: "犬",
+      voice: "fish-id",
+    });
+    expect(wav.readUInt32LE(24)).toBe(44_100);
+  });
+
+  it("throws the fallback's error when every Fish model fails", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("bad", { status: 400 })),
+    );
+    await expect(s3ProSource.synthesize(env, { text: "犬", voice: "v", tag: "" })).rejects.toThrow(
+      "HTTP 400",
     );
   });
 
