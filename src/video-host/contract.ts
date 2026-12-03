@@ -86,11 +86,11 @@ export type VideoSpeechConfig = {
 export type SpeechPipeline = NonNullable<VideoSpeechConfig[SavedTts["provider"]]>["pipeline"];
 
 /** Reference TTSes the prosody pipeline can read with (adapters in `server/features/tts/prosody/sources`). */
-export type ProsodySourceId = "eleven-v4-turbo" | "drama-3";
+export type ProsodySourceId = "eleven-v4-turbo" | "drama-3" | "s3-pro";
 
 /**
  * Reference TTS of the prosody pipeline. `source` picks the model and `voice` is that model's
- * own voice id (ElevenLabs voice id, Fish Audio voice id). One voice reads every character; each
+ * own voice id (ElevenLabs voice id, Fish Audio voice id for Drama 3 and S3 Pro). One voice reads every character; each
  * character may set its own audio tag, written in brackets and put before the text
  * (e.g. `[tired]`, `[in a monotone]`). `tags` is keyed by voice id
  * (`provider::voiceName::voiceVersion`, e.g. `voicevox::113::`); a character left out reads

@@ -4,6 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createG2pItem } from "@/_schemas/__tests__/g2p-fixture";
 import { HaqumeiApiError } from "@/server/features/haqumei-api/error";
+import type { ProsodySourceId } from "@/video-host/contract";
 
 const mocks = vi.hoisted(() => ({
   cacheDir: "",
@@ -37,7 +38,7 @@ vi.mock("../sources/registry", async () => {
   const actual = await vi.importActual<typeof import("../sources/registry")>("../sources/registry");
   return {
     ...actual,
-    getProsodySourceAdapter: (id: "eleven-v4-turbo" | "drama-3") => ({
+    getProsodySourceAdapter: (id: ProsodySourceId) => ({
       ...actual.getProsodySourceAdapter(id),
       synthesize: (env: unknown, request: { text: string; context?: unknown }) =>
         mocks.synthesizeProsodySource(env, request.text, id, request.context),

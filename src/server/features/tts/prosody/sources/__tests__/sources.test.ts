@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { drama3Source } from "../drama3";
 import { elevenV4TurboSource } from "../eleven";
+import { drama3Source, s3ProSource } from "../fish";
 
 const env = { OPENROUTER_API_KEY: "secret" };
 
@@ -77,13 +77,29 @@ describe("prosody sources", () => {
     expect(wav.readUInt32LE(24)).toBe(44_100);
   });
 
-  it("spells readings in katakana for Eleven and as phonemes for Drama 3", () => {
+  it("asks S3 Pro like Drama 3, with its tag before the text", async () => {
+    const fetched = stubFetch();
+    const wav = await s3ProSource.synthesize(env, { text: "犬", voice: "fish-id", tag: "[calm]" });
+    expect(fetched.body()).toEqual({
+      model: "fish-audio/s3-pro:free",
+      input: "[calm] 犬",
+      voice: "fish-id",
+      response_format: "pcm",
+    });
+    expect(wav.readUInt32LE(24)).toBe(44_100);
+    expect(s3ProSource.takesContext).toBe(false);
+  });
+
+  it("spells readings in katakana for Eleven and as phonemes for Fish", () => {
     const kana = "早急:ソーキュー'|に:ニ/相殺:ソーサイ'|した:シタ";
     const readings = new Map([[0, "サッキュー"]]);
     expect(elevenV4TurboSource.spell("早急に相殺した", kana, readings)).toBe(
       "サッキューに相殺した",
     );
     expect(drama3Source.spell("早急に相殺した", kana, readings)).toContain("<|phoneme_start|>");
+    expect(s3ProSource.spell("早急に相殺した", kana, readings)).toBe(
+      drama3Source.spell("早急に相殺した", kana, readings),
+    );
   });
 
   it("throws on an HTTP error or without an API key", async () => {
