@@ -30,8 +30,11 @@ import type { ProsodySourceContext } from "./sources/types";
  */
 const REFERENCE_CONCURRENCY = 20;
 
-/** Extracts on haqumei-api (the mini PC) at once, across every batch. */
-const limitExtract = limitConcurrency(3);
+/**
+ * Extracts on haqumei-api (the mini PC) at once, across every batch. Measured: 20 at once only
+ * queue there (about 3 a second either way), no errors.
+ */
+const limitExtract = limitConcurrency(20);
 
 /** The kana to save, and the reference prosody when every step went through. */
 export type ProsodyAnalysis = { g2p: G2pItem; prosody?: ProsodyExtract };
