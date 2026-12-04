@@ -35,12 +35,13 @@ export const speechConfig = {
 /**
  * Data only: the prosody pipeline's reference TTS (`source`) and its voice. One voice for
  * everyone; audio tags per character (keyed by voice id), `defaultTag` for the rest.
- * Fish S3 Pro with Hina. Also: `{ source: "drama-3", voice: <the same Fish voice id> }`,
+ * Fish S3 Pro with Nanami (Fish Official; Hina is `bf5634e34ee5489991fe687ad0d202c5`).
+ * Also: `{ source: "drama-3", voice: <the same Fish voice id> }`,
  * `{ source: "eleven-v4-turbo", voice: "mDxkcO3nsRCNeB4si9qg" }`.
  */
 export const speechVoiceConfig = {
   source: "s3-pro",
-  voice: "bf5634e34ee5489991fe687ad0d202c5",
+  voice: "49605213c91443e7bf6fddbf54e38890",
   defaultTag: "",
   // or { kind: "neighbors", utterances: 2 } / { kind: "block" }
   context: { kind: "none" },
