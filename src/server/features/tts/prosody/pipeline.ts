@@ -39,6 +39,9 @@ const limitExtract = limitConcurrency(20);
 /** The kana to save, and the reference prosody when every step went through. */
 export type ProsodyAnalysis = { g2p: G2pItem; prosody?: ProsodyExtract };
 
+/** A target haqumei-api could not analyze has no kana to synthesize from. */
+export type ProsodyOutcome = ProsodyAnalysis | { error: string };
+
 /**
  * `g2p` is the saved (possibly edited) kana; without it the kana comes from the analyzer.
  * `source` is the character's reference TTS; `context` the neighboring utterances it hears.
@@ -341,8 +344,34 @@ async function fromSavedKana(
 }
 
 /**
- * Settles the kana and reference prosody for each target. Analyze errors fail the batch;
- * any later failure only drops the prosody (logged).
+ * Analyzes the texts in one go; if haqumei-api rejects that, one by one, so a text it cannot
+ * analyze does not hold up the others.
+ */
+async function analyzeEach(
+  serverEnv: ServerEnv,
+  texts: string[],
+): Promise<(AnalyzedItem | { error: string })[]> {
+  const analyzeOne = async (text: string) => {
+    try {
+      const [item] = await analyzeTextsWithDictionary(serverEnv, [text]);
+      return item ?? { error: `haqumei-api analyze returned no item for ${text}` };
+    } catch (error) {
+      return { error: errorMessage(error) };
+    }
+  };
+  if (texts.length === 1) {
+    return [await analyzeOne(texts[0]!)];
+  }
+  try {
+    return await analyzeTextsWithDictionary(serverEnv, texts);
+  } catch {
+    return Promise.all(texts.map(analyzeOne));
+  }
+}
+
+/**
+ * Settles the kana and reference prosody for each target. A text haqumei-api cannot analyze
+ * comes back as an error; any later failure only drops the prosody (logged).
  *
  * Analyzer kana go through the reading check together: their reference audio is made first,
  * then checked `chunkSize` utterances per LLM request.
@@ -357,17 +386,21 @@ export async function analyzeProsody(
   serverEnv: ServerEnv,
   targets: readonly ProsodyTarget[],
   { fresh = false }: { fresh?: boolean } = {},
-): Promise<ProsodyAnalysis[]> {
-  const analyzed = await analyzeTextsWithDictionary(
+): Promise<ProsodyOutcome[]> {
+  const analyzed = await analyzeEach(
     serverEnv,
     targets.map((target) => target.readText),
   );
-  const items = targets.map((target, index) => {
+  const failures = new Map<number, string>();
+  const items = targets.flatMap((target, index) => {
     const base = analyzed[index];
-    if (!base) {
-      throw new Error(`haqumei-api analyze returned no item for ${target.readText}`);
+    if (!base || "error" in base) {
+      const reason = base?.error ?? "haqumei-api analyze returned no item";
+      console.warn(`[prosody] ${target.readText}: analyze failed: ${reason}`);
+      failures.set(index, reason);
+      return [];
     }
-    return { id: String(index), target, base };
+    return [{ id: String(index), target, base }];
   });
 
   const results = new Map<string, ProsodyAnalysis>();
@@ -412,5 +445,13 @@ export async function analyzeProsody(
     });
   }
 
-  return items.map(({ id, base }) => results.get(id) ?? { g2p: base.g2p });
+  const bases = new Map(items.map(({ id, base }) => [id, base]));
+  return targets.map((_, index) => {
+    const error = failures.get(index);
+    if (error !== undefined) {
+      return { error };
+    }
+    const id = String(index);
+    return results.get(id) ?? { g2p: bases.get(id)!.g2p };
+  });
 }

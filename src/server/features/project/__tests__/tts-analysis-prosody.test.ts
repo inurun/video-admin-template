@@ -228,6 +228,33 @@ describe("tts analysis by speech pipeline", () => {
     ]);
   });
 
+  it("fails an utterance haqumei-api cannot analyze and synthesizes the rest", async () => {
+    const g2p = createG2pItem("犬", "犬:イ'ヌ");
+    mocks.analyzeProsody.mockResolvedValueOnce([{ g2p }, { error: "mora mismatch" }]);
+
+    await save([tts("tts-1", "voicevox", "犬"), tts("tts-2", "voicevox", "あぅ……")]);
+    await flushJobs();
+
+    expect(savedTts(lastWritten()).map((item) => item.audio)).toEqual([
+      expect.objectContaining({ status: "ready" }),
+      { status: "failed", src: "", error: "mora mismatch" },
+    ]);
+  });
+
+  it("fails every utterance of a pipeline that throws instead of leaving them analyzing", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => undefined);
+    mocks.analyzeProsody.mockRejectedValueOnce(new Error("haqumei-api is down"));
+
+    await save([tts("tts-1", "voicevox", "犬")]);
+    await flushJobs();
+
+    expect(savedTts(lastWritten())[0]?.audio).toEqual({
+      status: "failed",
+      src: "",
+      error: "haqumei-api is down",
+    });
+  });
+
   it("runs one prosody analysis for duplicate texts", async () => {
     const g2p = createG2pItem("犬", "犬:イ'ヌ");
     mocks.analyzeProsody.mockResolvedValueOnce([{ g2p }]);

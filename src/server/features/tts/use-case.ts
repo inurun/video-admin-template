@@ -155,6 +155,9 @@ export async function generateTtsG2p(serverEnv: ServerEnv, input: unknown) {
     if (!result) {
       throw new Error(`Prosody analysis returned no item for tts ${item.id}`);
     }
+    if ("error" in result) {
+      throw new Error(result.error);
+    }
     return { g2p: result.g2p, source: result.prosody ? "prosody" : "analyze" } as const;
   }
   return generateSingleG2p(serverEnv, {

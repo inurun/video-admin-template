@@ -41,7 +41,7 @@ export function hasInFlightSynthesisJob(projectPath: string, audioSrc: string) {
   return inFlightJobs.has(jobKey(projectPath, audioSrc));
 }
 
-function sanitizeSynthesisError(error: unknown) {
+export function sanitizeSynthesisError(error: unknown) {
   const message = getErrorMessage(error, "Synthesis failed").replace(/\s+/g, " ").trim();
   if (message.length <= SYNTHESIS_ERROR_MAX_LENGTH) {
     return message || "Synthesis failed";

@@ -13,7 +13,11 @@ import {
 import type { ServerEnv } from "@/server/core/env";
 import { AUDIO_PADDING_SECONDS } from "@/constants";
 import { enqueueProjectMutation } from "./project-mutation-queue";
-import { startSynthesisBatch, type SynthesisJob } from "./tts-synthesis-jobs";
+import {
+  sanitizeSynthesisError,
+  startSynthesisBatch,
+  type SynthesisJob,
+} from "./tts-synthesis-jobs";
 import { buildG2pContext, type G2pTarget } from "@/server/features/tts/g2p-context";
 import { generateG2pWithCache } from "@/server/features/tts/llm-g2p";
 import { resolveTtsSynthesisSettings } from "@/server/features/tts/synthesis-settings";
@@ -48,8 +52,11 @@ export function hasInFlightAnalysisJob(projectPath: string, analysisKey: string)
   return inFlightJobs.has(jobKey(projectPath, analysisKey));
 }
 
-/** The kana to save, and the reference prosody when the engine runs the prosody pipeline. */
-type AnalysisResult = { g2p: G2pItem; prosody?: ProsodyExtract };
+/**
+ * The kana to save, and the reference prosody when the engine runs the prosody pipeline; or why
+ * there is no kana (the item is saved as failed, and the next save tries it again).
+ */
+type AnalysisResult = { g2p: G2pItem; prosody?: ProsodyExtract } | { error: string };
 
 type AnalyzeTarget = G2pTarget & { item: SavedTts };
 
@@ -57,7 +64,7 @@ function planTtsWav(
   serverEnv: ServerEnv,
   projectPath: string,
   item: SavedTts,
-  result: AnalysisResult,
+  result: Exclude<AnalysisResult, { error: string }>,
   presets: SavedProject["voicePresets"],
 ) {
   const provider = getTtsProvider(item.provider);
@@ -127,11 +134,23 @@ async function applyAnalysisResults(
         continue;
       }
 
+      changed = true;
+      affectedPageIds.add(page.id);
+      if ("error" in result) {
+        tts.push({
+          ...item,
+          audio: {
+            status: "failed",
+            src: "",
+            error: sanitizeSynthesisError(new Error(result.error)),
+          },
+        } as SavedTts);
+        continue;
+      }
+
       const { g2p } = result;
       const planned = planTtsWav(serverEnv, projectPath, item, result, project.voicePresets);
       const cached = await readCachedWav(planned.wav);
-      changed = true;
-      affectedPageIds.add(page.id);
 
       if (cached) {
         tts.push({
@@ -191,15 +210,24 @@ async function runAnalysisBatch(
 
   const withPipeline = (pipeline: SpeechPipeline) =>
     targets.filter((target) => getSpeechPipeline(target.item.provider).pipeline === pipeline);
-  // One pipeline failing leaves its items analyzing; the other still goes on to synthesis.
-  const settled = await Promise.allSettled([
-    runLlmG2p(serverEnv, project, withPipeline("llm-g2p")),
-    runProsody(serverEnv, projectPath, project, withPipeline("prosody")),
-  ]);
+  // One pipeline failing fails its items; the other still goes on to synthesis.
+  const runs = [
+    { targets: withPipeline("llm-g2p"), run: runLlmG2p.bind(null, serverEnv, project) },
+    {
+      targets: withPipeline("prosody"),
+      run: runProsody.bind(null, serverEnv, projectPath, project),
+    },
+  ];
+  const settled = await Promise.allSettled(runs.map(({ targets, run }) => run(targets)));
   const results = new Map<string, AnalysisResult>();
-  for (const outcome of settled) {
+  for (const [index, outcome] of settled.entries()) {
     if (outcome.status === "rejected") {
       console.error("[tts-analysis]", outcome.reason);
+      const error =
+        outcome.reason instanceof Error ? outcome.reason.message : String(outcome.reason);
+      for (const { item } of runs[index]!.targets) {
+        results.set(item.id, { error });
+      }
       continue;
     }
     for (const [ttsId, result] of outcome.value) {

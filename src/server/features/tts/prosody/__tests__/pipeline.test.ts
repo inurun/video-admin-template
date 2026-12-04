@@ -414,6 +414,36 @@ describe("analyzeProsody", () => {
     expect(mocks.checkReadings).toHaveBeenCalledTimes(2);
     expect(mocks.extractProsody).toHaveBeenLastCalledWith(env, analyzed, wav("again"));
   });
+
+  it("analyzes one by one when the batch is rejected, failing only the text it cannot analyze", async () => {
+    const other = createG2pItem("犬", "犬:イヌ'");
+    mocks.analyzeTexts.mockImplementation(async (_env, texts: string[]) => {
+      if (texts.includes("あぅ……")) {
+        throw HaqumeiApiError.fromUnknown(
+          { code: "analysis_failed", detail: "mora mismatch" },
+          500,
+        );
+      }
+      return texts.map((t) => (t === text ? analyzed : other));
+    });
+    mocks.checkReadings.mockResolvedValue(
+      new Map([
+        ["0", []],
+        ["2", []],
+      ]),
+    );
+
+    const results = await analyzeProsody(env, [
+      { readText: text, source },
+      { readText: "あぅ……", source },
+      { readText: "犬", source },
+    ]);
+
+    expect(results[0]).toEqual({ g2p: analyzed, prosody: extract });
+    expect(results[1]).toEqual({ error: expect.stringContaining("mora mismatch") });
+    expect(results[2]).toEqual({ g2p: other, prosody: extract });
+    expect(mocks.analyzeTexts).toHaveBeenCalledTimes(4);
+  });
 });
 
 describe("prosody cache keys", () => {
