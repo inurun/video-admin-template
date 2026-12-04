@@ -16,3 +16,26 @@ export async function runPool<T, R>(
   await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, worker));
   return results;
 }
+
+/** Wraps calls so at most `concurrency` run at once, wherever they are made from; the rest wait in order. */
+export function limitConcurrency(concurrency: number) {
+  let running = 0;
+  const waiting: (() => void)[] = [];
+  return async <R>(task: () => Promise<R>): Promise<R> => {
+    if (running >= concurrency) {
+      await new Promise<void>((resolve) => waiting.push(resolve));
+    } else {
+      running += 1;
+    }
+    try {
+      return await task();
+    } finally {
+      const nextTask = waiting.shift();
+      if (nextTask) {
+        nextTask();
+      } else {
+        running -= 1;
+      }
+    }
+  };
+}

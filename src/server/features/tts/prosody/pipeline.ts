@@ -1,7 +1,7 @@
 import type { G2pItem, ProsodyExtract } from "@/_schemas";
 import type { AnalyzedItem, DictionaryWord } from "@/server/features/haqumei-api/analyze";
 import type { ServerEnv } from "@/server/core/env";
-import { runPool } from "@/server/_shared/run-pool";
+import { limitConcurrency, runPool } from "@/server/_shared/run-pool";
 import { analyzeTextsWithDictionary } from "@/server/features/haqumei-api/analyze";
 import { extractProsody } from "@/server/features/haqumei-api/prosody";
 import { validateG2pItem } from "@/server/features/haqumei-api/validate";
@@ -24,8 +24,14 @@ import type { ProsodySource } from "./source-config";
 import { getProsodySourceAdapter } from "./sources/registry";
 import type { ProsodySourceContext } from "./sources/types";
 
-/** Reference TTS and extract calls in flight at once. */
-const PROSODY_CONCURRENCY = 3;
+/**
+ * Reference TTS calls in flight at once. OpenRouter has no limit on paid models; past the free
+ * S3 Pro's 20 a minute, the rest fall back to Drama 3.
+ */
+const REFERENCE_CONCURRENCY = 20;
+
+/** Extracts on haqumei-api (the mini PC) at once, across every batch. */
+const limitExtract = limitConcurrency(3);
 
 /** The kana to save, and the reference prosody when every step went through. */
 export type ProsodyAnalysis = { g2p: G2pItem; prosody?: ProsodyExtract };
@@ -141,7 +147,7 @@ async function synthesizeSources(
   }[],
 ) {
   const wavs = new Map<string, Buffer>();
-  await runPool(items, PROSODY_CONCURRENCY, async (item) => {
+  await runPool(items, REFERENCE_CONCURRENCY, async (item) => {
     try {
       wavs.set(item.id, await readReference(serverEnv, item.text, item.source, item.context));
     } catch (error) {
@@ -251,7 +257,7 @@ async function extractFor(
   wav: Buffer,
 ): Promise<ProsodyAnalysis> {
   try {
-    const prosody = await extractProsody(serverEnv, g2p, wav);
+    const prosody = await limitExtract(() => extractProsody(serverEnv, g2p, wav));
     await writeCachedProsody(g2p, source, prosody);
     return { g2p, prosody };
   } catch (error) {
@@ -363,7 +369,7 @@ export async function analyzeProsody(
 
   const results = new Map<string, ProsodyAnalysis>();
   const toCheck: Omit<Unchecked, "wav">[] = [];
-  await runPool(items, PROSODY_CONCURRENCY, async ({ id, target, base }) => {
+  await runPool(items, REFERENCE_CONCURRENCY, async ({ id, target, base }) => {
     const { source, context } = target;
     const settled = fresh ? undefined : (target.g2p ?? (await readSettledG2p(base.g2p, source)));
     if (settled) {
@@ -398,7 +404,7 @@ export async function analyzeProsody(
       return [{ ...item, wav }];
     });
     const checked = await checkReferences(serverEnv, unchecked);
-    await runPool(unchecked, PROSODY_CONCURRENCY, async (item) => {
+    await runPool(unchecked, REFERENCE_CONCURRENCY, async (item) => {
       results.set(item.id, await settleChecked(serverEnv, item, checked.get(item.id)));
     });
   }
