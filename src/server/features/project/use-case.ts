@@ -564,16 +564,16 @@ async function buildSavedTts(
   plan: PlannedTts,
   forceResynthesis: boolean,
 ): Promise<{ tts: SavedTts; job?: SynthesisJob; analysis?: AnalysisJobTarget }> {
+  // Still analyzing: asked again so an analysis that died (server restart, a thrown batch)
+  // starts over; startAnalysisBatch leaves one that is still running alone.
   if (plan.reuse === "analyzing" && plan.previous?.audio.status === "analyzing") {
     return {
       tts: createAnalyzingReuseTts(plan.item, plan.nextInput, plan.previous) as SavedTts,
-      analysis: forceResynthesis
-        ? {
-            pageId,
-            ttsId: plan.item.id,
-            analysisKey: plan.previous.audio.analysisKey,
-          }
-        : undefined,
+      analysis: {
+        pageId,
+        ttsId: plan.item.id,
+        analysisKey: plan.previous.audio.analysisKey,
+      },
     };
   }
 

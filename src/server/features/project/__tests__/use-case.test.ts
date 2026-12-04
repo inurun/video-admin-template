@@ -2934,7 +2934,7 @@ describe("project use-case", () => {
     await flushJobs();
   });
 
-  it("keeps analyzing when only the voice changes", async () => {
+  it("keeps analyzing when only the voice changes, starting over an analysis no longer running", async () => {
     const analysisKey = "keep-me";
     readSavedProjectMock.mockResolvedValueOnce({
       pages: [
@@ -2995,7 +2995,7 @@ describe("project use-case", () => {
       audio: { status: "analyzing", analysisKey },
       speech: {},
     });
-    expect(generateG2pMock).not.toHaveBeenCalled();
+    expect(generateG2pMock).toHaveBeenCalledTimes(1);
   });
 
   it("ends analyzing when the provider changes to VoicePeak", async () => {
