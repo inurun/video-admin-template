@@ -14,7 +14,11 @@ const mocks = vi.hoisted(() => ({
   validateG2pItem: vi.fn(),
   extractProsody: vi.fn(),
   synthesizeProsodySource: vi.fn(),
+  /** Corrections per item id for one check call (the fake checker wraps them). */
   checkReadings: vi.fn(),
+  /** Extracts the checker made, per item id. */
+  checkExtracts: new Map<string, { kana: string; prosody: unknown }>(),
+  review: vi.fn(),
 }));
 
 vi.mock("@/server/_shared/storage", () => ({
@@ -45,9 +49,20 @@ vi.mock("../sources/registry", async () => {
     }),
   };
 });
-vi.mock("../reading-check", async () => ({
-  ...(await vi.importActual<typeof import("../reading-check")>("../reading-check")),
-  checkReadings: mocks.checkReadings,
+vi.mock("../reading-checkers", async () => ({
+  ...(await vi.importActual<typeof import("../reading-checkers")>("../reading-checkers")),
+  getReadingChecker: () => ({
+    review: mocks.review,
+    check: async (env: unknown, items: { id: string }[]) => {
+      const corrections = (await mocks.checkReadings(env, items)) as Map<string, unknown[]>;
+      return new Map(
+        [...corrections].map(([id, list]) => {
+          const extract = mocks.checkExtracts.get(id);
+          return [id, { corrections: list, ...(extract ? { extract } : {}) }];
+        }),
+      );
+    },
+  }),
 }));
 
 import { analyzeProsody } from "../pipeline";
@@ -99,6 +114,10 @@ describe("analyzeProsody", () => {
     );
     mocks.extractProsody.mockResolvedValue(extract);
     mocks.synthesizeProsodySource.mockImplementation(async (_env, input: string) => wav(input));
+    mocks.checkExtracts = new Map();
+    mocks.review.mockImplementation(
+      async (_env, items: { id: string }[]) => new Map(items.map((item) => [item.id, new Map()])),
+    );
     warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
   });
 
@@ -283,31 +302,6 @@ describe("analyzeProsody", () => {
     expect(results).toEqual(items.map((g2p) => ({ g2p, prosody: extract })));
   });
 
-  it("drops the prosody of every item in a chunk whose check fails", async () => {
-    const texts = ["早急に相殺した", "出納係"];
-    const items = texts.map((t) => createG2pItem(t, `${t}:ア'`));
-    mocks.analyzeTexts.mockResolvedValueOnce(items);
-    mocks.checkReadings.mockRejectedValueOnce(new Error("HTTP 500"));
-
-    await expect(
-      analyzeProsody(
-        env,
-        texts.map((readText) => ({ readText, source })),
-      ),
-    ).resolves.toEqual(items.map((g2p) => ({ g2p })));
-    expect(mocks.extractProsody).not.toHaveBeenCalled();
-    expect(warn).toHaveBeenCalledTimes(2);
-  });
-
-  it("drops the prosody of an item the check could not match", async () => {
-    mocks.checkReadings.mockResolvedValueOnce(new Map());
-
-    await expect(analyzeProsody(env, [{ readText: text, source }])).resolves.toEqual([
-      { g2p: analyzed },
-    ]);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("do not match"));
-  });
-
   it("respells edited readings for a saved kana without a reading check", async () => {
     const edited = createG2pItem(text, "早急:サッキュー'|に:ニ/相殺:ソーサイ'|した:シタ");
 
@@ -413,6 +407,75 @@ describe("analyzeProsody", () => {
     expect(mocks.synthesizeProsodySource).toHaveBeenCalledTimes(2);
     expect(mocks.checkReadings).toHaveBeenCalledTimes(2);
     expect(mocks.extractProsody).toHaveBeenLastCalledWith(env, analyzed, wav("again"));
+  });
+
+  it("checks against the reviewed readings and keeps the extract the check made", async () => {
+    const kana = "早急:サッキュー'|に:ニ/相殺:ソーサイ'|した:シタ";
+    const prosody = { ...extract, score: 0.9 };
+    mocks.review.mockResolvedValueOnce(new Map([["0", new Map([[0, "サッキュー"]])]]));
+    mocks.checkReadings.mockResolvedValueOnce(
+      checked([{ index: 0, surface: "早急", heard: "サッキュー", correct: "サッキュー" }]),
+    );
+    mocks.checkExtracts.set("0", { kana, prosody });
+
+    const [result] = await analyzeProsody(env, [{ readText: text, source }]);
+
+    expect(mocks.review).toHaveBeenCalledWith(env, [
+      { id: "0", text, kana: analyzed.kana, fixed: new Set() },
+    ]);
+    expect(mocks.checkReadings.mock.calls[0]![1][0]).toMatchObject({
+      id: "0",
+      kana: analyzed.kana,
+      expected: new Map([[0, "サッキュー"]]),
+      wav: wav(text),
+    });
+    // The reference reads the analyzer's text: the review is not spelled into it.
+    expect(mocks.synthesizeProsodySource).toHaveBeenCalledWith(env, text, source.source, undefined);
+    expect(result).toEqual({ g2p: createG2pItem(text, kana), prosody });
+    expect(mocks.extractProsody).not.toHaveBeenCalled();
+    await expect(readCachedProsody(createG2pItem(text, kana), source)).resolves.toEqual(prosody);
+  });
+
+  it("extracts again when the settled kana is not the one the check aligned", async () => {
+    mocks.checkReadings.mockResolvedValueOnce(
+      checked([{ index: 0, surface: "早急", heard: "サッキュー", correct: "サッキュー" }]),
+    );
+    mocks.checkExtracts.set("0", { kana: analyzed.kana, prosody: { ...extract, score: 0.9 } });
+
+    const [result] = await analyzeProsody(env, [{ readText: text, source }]);
+
+    expect(result).toEqual({
+      g2p: createG2pItem(text, "早急:サッキュー'|に:ニ/相殺:ソーサイ'|した:シタ"),
+      prosody: extract,
+    });
+    expect(mocks.extractProsody).toHaveBeenCalledTimes(1);
+  });
+
+  it("expects the first check's readings when checking a respelled reference", async () => {
+    mocks.checkReadings
+      .mockResolvedValueOnce(
+        checked([
+          { index: 0, surface: "早急", heard: "サッキュー", correct: "サッキュー" },
+          { index: 2, surface: "相殺", heard: "ソーサツ", correct: "ソーサイ" },
+        ]),
+      )
+      .mockResolvedValueOnce(checked([]));
+
+    await analyzeProsody(env, [{ readText: text, source }]);
+
+    expect(mocks.checkReadings.mock.calls[1]![1][0]).toMatchObject({
+      expected: new Map([[0, "サッキュー"]]),
+      wav: wav("早急にソーサイした"),
+    });
+  });
+
+  it("leaves an item the review could not read unchecked", async () => {
+    mocks.review.mockResolvedValueOnce(new Map());
+
+    await expect(analyzeProsody(env, [{ readText: text, source }])).resolves.toEqual([
+      { g2p: analyzed },
+    ]);
+    expect(mocks.checkReadings).not.toHaveBeenCalled();
   });
 
   it("analyzes one by one when the batch is rejected, failing only the text it cannot analyze", async () => {

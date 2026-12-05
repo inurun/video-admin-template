@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/prosody/score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["prosody_score"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/synthesis/coeiroink": {
         parameters: {
             query?: never;
@@ -477,9 +493,16 @@ export interface components {
         ProsodyExtractResponse: {
             /**
              * @description アライナのモデルと前処理の版。変わったら呼び出し側のキャッシュを作り直す。
-             * @example mms-fa-4
+             * @example beatrice-v4-2
              */
             aligner_version: string;
+            /**
+             * @description `words` の算出方法の版。値の意味が変わったら上がる。
+             * @example gop-edit-1
+             */
+            check_version: string;
+            /** @description 最初の期待音素より前に聞こえた発話（カタカナ）。 */
+            lead: string;
             /** @description kana のモーラ順に1つずつ。 */
             moras: components["schemas"]["ProsodyMora"][];
             pauses: components["schemas"]["ProsodyPause"][];
@@ -489,6 +512,10 @@ export interface components {
              * @description アライメントの全トークンの事後確率の平均（0〜1）。読み違いの判定には使えない。
              */
             score: number;
+            /** @description 最後の期待音素より後に聞こえた発話（カタカナ）。 */
+            trail: string;
+            /** @description kana の語順に1つずつ。参照音声がその語を kana と違って読んだ疑いの強さ。 */
+            words: components["schemas"]["ProsodyWordCheck"][];
         };
         /** @description One mora of the reference recording, in seconds from the start of the audio. */
         ProsodyMora: {
@@ -539,6 +566,53 @@ export interface components {
              * @description 0 keeps the engine durations, 1 follows the reference rhythm.
              */
             timing_weight: number;
+        };
+        ProsodyScoreCandidate: {
+            /** @description 読みを差し替える語の番号（`words[].index` と同じ）。 */
+            index: number;
+            /** @description その語の読みの候補（カタカナ、1〜8 個）。 */
+            readings: string[];
+        };
+        /** @description `POST /v1/prosody/score` の request。契約は `docs/prosody-reference.md`。 */
+        ProsodyScoreRequest: {
+            audio: components["schemas"]["ProsodyAudio"];
+            candidates: components["schemas"]["ProsodyScoreCandidate"][];
+            item: components["schemas"]["G2pItem"];
+            /**
+             * @description `"3"` のみ。
+             * @example 3
+             */
+            schema_version: string;
+        };
+        ProsodyScoreResponse: {
+            /** @description request の candidates の順に1つずつ。 */
+            candidates: components["schemas"]["ProsodyScoreResult"][];
+            /** @example gop-edit-1 */
+            check_version: string;
+            schema_version: string;
+        };
+        ProsodyScoreResult: {
+            /** @description readings の順に、その読みでの語の gop。音声に並べられない読みは `null`。 */
+            gop: (number | null)[];
+            index: number;
+        };
+        /** @description 語ごとの読みのずれ。しきい値は呼び出し側で決める（実験では `gop >= 8 | (edit >= 2 & gop >= 2)`）。 */
+        ProsodyWordCheck: {
+            /**
+             * Format: double
+             * @description greedy decode と期待音素の重み付き編集距離（無害な差は安い）。
+             */
+            edit: number;
+            /**
+             * Format: double
+             * @description 強制アラインメントでの事後確率の不足（nats、語のフレームの合計）。1 音素の置換で約 10。
+             */
+            gop: number;
+            /** @description greedy decode でその語に聞こえた音（カタカナ）。音素認識の誤りを含む。 */
+            heard: string;
+            /** @description 句読点を数えない語の通し番号（0 始まり）。 */
+            index: number;
+            surface?: string | null;
         };
         SourceSpan: {
             end_utf16: number;
@@ -1205,6 +1279,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProsodyExtractResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    prosody_score: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProsodyScoreRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProsodyScoreResponse"];
                 };
             };
             400: {

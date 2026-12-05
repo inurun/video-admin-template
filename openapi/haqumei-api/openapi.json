@@ -703,6 +703,94 @@
         }
       }
     },
+    "/v1/prosody/score": {
+      "post": {
+        "tags": ["crate::prosody"],
+        "operationId": "prosody_score",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProsodyScoreRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProsodyScoreResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/synthesis/coeiroink": {
       "post": {
         "tags": ["crate::synthesis"],
@@ -1780,12 +1868,31 @@
       },
       "ProsodyExtractResponse": {
         "type": "object",
-        "required": ["schema_version", "aligner_version", "score", "moras", "pauses"],
+        "required": [
+          "schema_version",
+          "aligner_version",
+          "score",
+          "moras",
+          "pauses",
+          "check_version",
+          "words",
+          "lead",
+          "trail"
+        ],
         "properties": {
           "aligner_version": {
             "type": "string",
             "description": "アライナのモデルと前処理の版。変わったら呼び出し側のキャッシュを作り直す。",
-            "example": "mms-fa-4"
+            "example": "beatrice-v4-2"
+          },
+          "check_version": {
+            "type": "string",
+            "description": "`words` の算出方法の版。値の意味が変わったら上がる。",
+            "example": "gop-edit-1"
+          },
+          "lead": {
+            "type": "string",
+            "description": "最初の期待音素より前に聞こえた発話（カタカナ）。"
           },
           "moras": {
             "type": "array",
@@ -1807,6 +1914,17 @@
             "type": "number",
             "format": "double",
             "description": "アライメントの全トークンの事後確率の平均（0〜1）。読み違いの判定には使えない。"
+          },
+          "trail": {
+            "type": "string",
+            "description": "最後の期待音素より後に聞こえた発話（カタカナ）。"
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProsodyWordCheck"
+            },
+            "description": "kana の語順に1つずつ。参照音声がその語を kana と違って読んだ疑いの強さ。"
           }
         }
       },
@@ -1894,6 +2012,117 @@
           }
         },
         "additionalProperties": false
+      },
+      "ProsodyScoreCandidate": {
+        "type": "object",
+        "required": ["index", "readings"],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "description": "読みを差し替える語の番号（`words[].index` と同じ）。",
+            "minimum": 0
+          },
+          "readings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "その語の読みの候補（カタカナ、1〜8 個）。"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProsodyScoreRequest": {
+        "type": "object",
+        "description": "`POST /v1/prosody/score` の request。契約は `docs/prosody-reference.md`。",
+        "required": ["schema_version", "item", "audio", "candidates"],
+        "properties": {
+          "audio": {
+            "$ref": "#/components/schemas/ProsodyAudio"
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProsodyScoreCandidate"
+            }
+          },
+          "item": {
+            "$ref": "#/components/schemas/G2pItem"
+          },
+          "schema_version": {
+            "type": "string",
+            "description": "`\"3\"` のみ。",
+            "example": "3"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProsodyScoreResponse": {
+        "type": "object",
+        "required": ["schema_version", "check_version", "candidates"],
+        "properties": {
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProsodyScoreResult"
+            },
+            "description": "request の candidates の順に1つずつ。"
+          },
+          "check_version": {
+            "type": "string",
+            "example": "gop-edit-1"
+          },
+          "schema_version": {
+            "type": "string"
+          }
+        }
+      },
+      "ProsodyScoreResult": {
+        "type": "object",
+        "required": ["index", "gop"],
+        "properties": {
+          "gop": {
+            "type": "array",
+            "items": {
+              "type": ["number", "null"],
+              "format": "double"
+            },
+            "description": "readings の順に、その読みでの語の gop。音声に並べられない読みは `null`。"
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "ProsodyWordCheck": {
+        "type": "object",
+        "description": "語ごとの読みのずれ。しきい値は呼び出し側で決める（実験では `gop >= 8 | (edit >= 2 & gop >= 2)`）。",
+        "required": ["index", "gop", "edit", "heard"],
+        "properties": {
+          "edit": {
+            "type": "number",
+            "format": "double",
+            "description": "greedy decode と期待音素の重み付き編集距離（無害な差は安い）。"
+          },
+          "gop": {
+            "type": "number",
+            "format": "double",
+            "description": "強制アラインメントでの事後確率の不足（nats、語のフレームの合計）。1 音素の置換で約 10。"
+          },
+          "heard": {
+            "type": "string",
+            "description": "greedy decode でその語に聞こえた音（カタカナ）。音素認識の誤りを含む。"
+          },
+          "index": {
+            "type": "integer",
+            "description": "句読点を数えない語の通し番号（0 始まり）。",
+            "minimum": 0
+          },
+          "surface": {
+            "type": ["string", "null"]
+          }
+        }
       },
       "SourceSpan": {
         "type": "object",

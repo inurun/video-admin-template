@@ -1,25 +1,28 @@
 import type { G2pItem, ProsodyExtract } from "@/_schemas";
 import type { AnalyzedItem, DictionaryWord } from "@/server/features/haqumei-api/analyze";
 import type { ServerEnv } from "@/server/core/env";
-import { limitConcurrency, runPool } from "@/server/_shared/run-pool";
+import { runPool } from "@/server/_shared/run-pool";
 import { analyzeTextsWithDictionary } from "@/server/features/haqumei-api/analyze";
 import { extractProsody } from "@/server/features/haqumei-api/prosody";
 import { validateG2pItem } from "@/server/features/haqumei-api/validate";
-import { chunkItems } from "@/server/features/tts/llm-g2p-profile";
 import { readCachedProsody, readSettledG2p, writeCachedProsody, writeSettledG2p } from "./cache";
-import { LLM_READING_CHECK_PROFILE } from "./profiles";
 import {
   alignWords,
   applyReadings,
   changedReadings,
-  checkReadings,
   normalizeReading,
   sameSound,
   wordsOf,
   type KanaWord,
-  type ReadingCheckItem,
   type ReadingCorrection,
 } from "./reading-check";
+import {
+  getReadingChecker,
+  warn,
+  type CheckOutcome,
+  type CheckTarget,
+  type ReadingChecker,
+} from "./reading-checkers";
 import type { ProsodySource } from "./source-config";
 import { getProsodySourceAdapter } from "./sources/registry";
 import type { ProsodySourceContext } from "./sources/types";
@@ -29,12 +32,6 @@ import type { ProsodySourceContext } from "./sources/types";
  * S3 Pro's 20 a minute, the rest fall back to Drama 3.
  */
 const REFERENCE_CONCURRENCY = 20;
-
-/**
- * Extracts on haqumei-api (the mini PC) at once, across every batch. Measured: 20 at once only
- * queue there (about 3 a second either way), no errors.
- */
-const limitExtract = limitConcurrency(20);
 
 /** The kana to save, and the reference prosody when every step went through. */
 export type ProsodyAnalysis = { g2p: G2pItem; prosody?: ProsodyExtract };
@@ -57,7 +54,8 @@ export type ProsodyTarget = {
  * An analyzer kana whose reference audio still has to pass the reading check. `dictionary` holds
  * the readings of the words taken from the user dictionary: the reference TTS gets them spelled
  * its own way (katakana, phonemes). The check cannot change the `fixed` ones; a contextual word's reading was only
- * chosen by the analyzer, so the check may correct it like any other word.
+ * chosen by the analyzer, so the check may correct it like any other word. `expected` is what
+ * the check expects to hear (`CheckTarget`).
  */
 type Unchecked = {
   id: string;
@@ -67,18 +65,14 @@ type Unchecked = {
   words: KanaWord[];
   dictionary: Map<number, string>;
   fixed: Set<number>;
+  expected: Map<number, string>;
   wav: Buffer;
 };
 
-/** Corrections per item id; an item without an entry was not checked. */
-type CheckResults = Map<string, ReadingCorrection[]>;
+type Checked = { wav: Buffer } & CheckOutcome;
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : String(error);
-}
-
-function warn(text: string, reason: string) {
-  console.warn(`[prosody] ${text}: ${reason}; synthesizing without prosody`);
 }
 
 function describe(corrections: ReadingCorrection[]) {
@@ -95,7 +89,10 @@ const dictionaryReadings = (words: KanaWord[], dictionaryWords: DictionaryWord[]
 };
 
 /** The text the reference TTS reads: the dictionary words (and `extra`) spelled for it. */
-const referenceText = (item: Omit<Unchecked, "wav">, extra = new Map<number, string>()) =>
+const referenceText = (
+  item: Omit<Unchecked, "wav" | "expected">,
+  extra = new Map<number, string>(),
+) =>
   getProsodySourceAdapter(item.source.source).spell(
     item.analyzed.text,
     item.analyzed.kana,
@@ -163,68 +160,61 @@ async function synthesizeSources(
   return wavs;
 }
 
-/** Reading checks `chunkSize` items per request; a failed chunk leaves its items unchecked. */
-async function checkInChunks(
-  serverEnv: ServerEnv,
-  items: readonly ReadingCheckItem[],
-): Promise<CheckResults> {
-  const results: CheckResults = new Map();
-  const chunks = chunkItems(items, LLM_READING_CHECK_PROFILE.chunkSize);
-  await runPool(chunks, LLM_READING_CHECK_PROFILE.concurrency, async (chunk) => {
-    try {
-      const checked = await checkReadings(serverEnv, chunk);
-      for (const item of chunk) {
-        const corrections = checked.get(item.id);
-        if (corrections) {
-          results.set(item.id, corrections);
-        } else {
-          warn(item.text, "reading check returned readings that do not match the kana's words");
-        }
-      }
-    } catch (error) {
-      for (const item of chunk) {
-        warn(item.text, `reading check failed: ${errorMessage(error)}`);
-      }
-    }
-  });
-  return results;
-}
-
-const toCheckItem = (item: Unchecked): ReadingCheckItem => ({
+const toCheckTarget = (item: Unchecked): CheckTarget => ({
   id: item.id,
   text: item.analyzed.text,
   kana: item.analyzed.kana,
+  words: item.words,
+  fixed: item.fixed,
+  expected: item.expected,
   wav: item.wav,
 });
 
 /**
- * Checks every reference recording in chunks. A recording that misread a word is made again
- * with that word spelled for the TTS, and those are checked once more (again in chunks).
+ * Checks every reference recording. A recording that misread a word is made again with that word
+ * spelled for the TTS, and those are checked once more, expecting the readings the first check
+ * settled.
  */
-async function checkReferences(serverEnv: ServerEnv, items: readonly Unchecked[]) {
+async function checkReferences(
+  serverEnv: ServerEnv,
+  checker: ReadingChecker,
+  items: readonly Unchecked[],
+) {
   const checkOwn = async (checking: readonly Unchecked[]) => {
-    const results = await checkInChunks(serverEnv, checking.map(toCheckItem));
+    if (checking.length === 0) {
+      return new Map<string, CheckOutcome>();
+    }
+    const results = await checker.check(serverEnv, checking.map(toCheckTarget));
     for (const item of checking) {
-      const corrections = results.get(item.id);
-      if (corrections) {
-        results.set(item.id, ownCorrections(item, corrections));
+      const outcome = results.get(item.id);
+      if (outcome) {
+        results.set(item.id, {
+          ...outcome,
+          corrections: ownCorrections(item, outcome.corrections),
+        });
       }
     }
     return results;
   };
   const first = await checkOwn(items);
   const retries = items.flatMap((item) => {
-    const misread = misreadOf(first.get(item.id) ?? []);
+    const corrections = first.get(item.id)?.corrections ?? [];
+    const misread = misreadOf(corrections);
     return misread.length > 0
-      ? [{ item, text: referenceText(item, new Map(misread.map((c) => [c.index, c.correct]))) }]
+      ? [
+          {
+            item: { ...item, expected: readingsToApply(item.words, corrections) },
+            text: referenceText(item, new Map(misread.map((c) => [c.index, c.correct]))),
+          },
+        ]
       : [];
   });
 
-  const final = new Map<string, { wav: Buffer; corrections: ReadingCorrection[] }>();
+  const final = new Map<string, Checked>();
   for (const item of items) {
-    const corrections = first.get(item.id);
-    if (corrections && misreadOf(corrections).length === 0) {
-      final.set(item.id, { wav: item.wav, corrections });
+    const outcome = first.get(item.id);
+    if (outcome && misreadOf(outcome.corrections).length === 0) {
+      final.set(item.id, { wav: item.wav, ...outcome });
     }
   }
   if (retries.length === 0) {
@@ -248,9 +238,9 @@ async function checkReferences(serverEnv: ServerEnv, items: readonly Unchecked[]
   );
   for (const { item } of retries) {
     const wav = wavs.get(item.id);
-    const corrections = second.get(item.id);
-    if (wav && corrections) {
-      final.set(item.id, { wav, corrections });
+    const outcome = second.get(item.id);
+    if (wav && outcome) {
+      final.set(item.id, { wav, ...outcome });
     }
   }
   return final;
@@ -263,7 +253,7 @@ async function extractFor(
   wav: Buffer,
 ): Promise<ProsodyAnalysis> {
   try {
-    const prosody = await limitExtract(() => extractProsody(serverEnv, g2p, wav));
+    const prosody = await extractProsody(serverEnv, g2p, wav);
     await writeCachedProsody(g2p, source, prosody);
     return { g2p, prosody };
   } catch (error) {
@@ -276,7 +266,7 @@ async function extractFor(
 async function settleChecked(
   serverEnv: ServerEnv,
   item: Unchecked,
-  checked: { wav: Buffer; corrections: ReadingCorrection[] } | undefined,
+  checked: Checked | undefined,
 ): Promise<ProsodyAnalysis> {
   const { analyzed } = item;
   if (!checked) {
@@ -300,6 +290,10 @@ async function settleChecked(
   }
 
   await writeSettledG2p(analyzed, item.source, g2p);
+  if (checked.extract?.kana === g2p.kana) {
+    await writeCachedProsody(g2p, item.source, checked.extract.prosody);
+    return { g2p, prosody: checked.extract.prosody };
+  }
   return extractFor(serverEnv, g2p, item.source, checked.wav);
 }
 
@@ -373,8 +367,8 @@ async function analyzeEach(
  * Settles the kana and reference prosody for each target. A text haqumei-api cannot analyze
  * comes back as an error; any later failure only drops the prosody (logged).
  *
- * Analyzer kana go through the reading check together: their reference audio is made first,
- * then checked `chunkSize` utterances per LLM request.
+ * Analyzer kana go through the reading check together (`READING_CHECK`): the checker's review
+ * runs while their reference audio is made, then the references are checked.
  *
  * An analyzer kana that passed the check before (in any project) is taken as settled: its
  * extract is reused, or it is read again like a saved kana. The reference audio is not kept.
@@ -404,7 +398,7 @@ export async function analyzeProsody(
   });
 
   const results = new Map<string, ProsodyAnalysis>();
-  const toCheck: Omit<Unchecked, "wav">[] = [];
+  const toCheck: Omit<Unchecked, "wav" | "expected">[] = [];
   await runPool(items, REFERENCE_CONCURRENCY, async ({ id, target, base }) => {
     const { source, context } = target;
     const settled = fresh ? undefined : (target.g2p ?? (await readSettledG2p(base.g2p, source)));
@@ -427,19 +421,33 @@ export async function analyzeProsody(
   // The pool settles out of order; read and check in the targets' order.
   toCheck.sort((a, b) => Number(a.id) - Number(b.id));
   if (toCheck.length > 0) {
-    const wavs = await synthesizeSources(
-      serverEnv,
-      toCheck.map((item) => ({ ...item, text: referenceText(item) })),
-    );
+    const checker = getReadingChecker();
+    // The review reads the analyzer kana as text while the references are made.
+    const [wavs, reviews] = await Promise.all([
+      synthesizeSources(
+        serverEnv,
+        toCheck.map((item) => ({ ...item, text: referenceText(item) })),
+      ),
+      checker.review(
+        serverEnv,
+        toCheck.map((item) => ({
+          id: item.id,
+          text: item.analyzed.text,
+          kana: item.analyzed.kana,
+          fixed: item.fixed,
+        })),
+      ),
+    ]);
     const unchecked: Unchecked[] = toCheck.flatMap((item) => {
       const wav = wavs.get(item.id);
-      if (!wav) {
+      const expected = reviews.get(item.id);
+      if (!wav || !expected) {
         results.set(item.id, { g2p: item.analyzed });
         return [];
       }
-      return [{ ...item, wav }];
+      return [{ ...item, expected, wav }];
     });
-    const checked = await checkReferences(serverEnv, unchecked);
+    const checked = await checkReferences(serverEnv, checker, unchecked);
     await runPool(unchecked, REFERENCE_CONCURRENCY, async (item) => {
       results.set(item.id, await settleChecked(serverEnv, item, checked.get(item.id)));
     });
