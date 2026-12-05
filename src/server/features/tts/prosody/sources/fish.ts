@@ -14,7 +14,7 @@ const FISH_PROFILE = { sampleRate: 44_100, timeoutMs: 120_000, retryLimit: 3 } a
  * phoneme tags and format. A model with a next one is asked once (no retry wait) and its error
  * moves on; the last one retries as usual. The audio is kept under `version` whichever model read it.
  */
-const fishSource = (
+export const fishSource = (
   models: readonly [string, ...string[]],
   version: string,
 ): ProsodySourceAdapter => ({

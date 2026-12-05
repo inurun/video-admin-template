@@ -4,7 +4,7 @@
  *
  *   pnpm reading-check:eval prepare            # free: analyze again, match settled entries
  *   pnpm reading-check:eval review [--limit 25]  # paid (luna): review only, no audio
- *   pnpm reading-check:eval full [--limit 25]    # paid (reference TTS, Gemini, luna)
+ *   pnpm reading-check:eval full [--limit 25]    # paid (Gemini, luna); reference on free S3 Pro only
  *
  * Results go to cache/eval/reading-check/.
  */
@@ -25,7 +25,7 @@ import {
 import { READING_CHECKERS } from "@/server/features/tts/prosody/reading-checkers";
 import { reviewReadings } from "@/server/features/tts/prosody/reading-review";
 import { prosodySourceFor, type ProsodySource } from "@/server/features/tts/prosody/source-config";
-import { getProsodySourceAdapter } from "@/server/features/tts/prosody/sources/registry";
+import { fishSource } from "@/server/features/tts/prosody/sources/fish";
 import { PROSODY_CACHE_DIR } from "@/server/_shared/storage";
 
 config({ path: [".env.local", ".env"], quiet: true });
@@ -210,9 +210,11 @@ function applied(corrections: readonly ReadingCorrection[]) {
 
 async function full() {
   const items = await pick();
-  const adapter = getProsodySourceAdapter(source.source);
+  // The free S3 Pro endpoint alone (no Drama 3 fallback), paced under its 20 requests a minute.
+  const adapter = fishSource(["fish-audio/s3-pro:free"], "s3-pro-v1");
   const targets = [];
   for (const item of items) {
+    await new Promise((resolve) => setTimeout(resolve, 3_500));
     const wav = await adapter.synthesize(serverEnv, {
       text: item.text,
       voice: source.voice,
