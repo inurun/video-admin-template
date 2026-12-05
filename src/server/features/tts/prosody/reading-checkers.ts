@@ -8,12 +8,7 @@ import {
 } from "@/server/features/haqumei-api/prosody";
 import { toG2pItem } from "@/server/features/tts/g2p-item";
 import { chunkItems } from "@/server/features/tts/llm-g2p-profile";
-import {
-  LLM_READING_CHECK_PROFILE,
-  READING_CHECK,
-  READING_JUDGE_PROFILE,
-  READING_REVIEW_PROFILE,
-} from "./profiles";
+import { READING_JUDGE_PROFILE, READING_REVIEW_PROFILE } from "./profiles";
 import {
   applyReadings,
   sameSpoken,
@@ -21,7 +16,6 @@ import {
   type KanaWord,
   type ReadingCorrection,
 } from "./reading-check";
-import { checkReadings } from "./reading-check-gemini";
 import {
   candidateReadings,
   heardReading,
@@ -96,26 +90,6 @@ async function inChunks<T extends { text: string }>(
     }
   });
 }
-
-/** Gemini listens to each recording against the analyzer kana; there is no review. */
-const geminiChecker: ReadingChecker = {
-  review: async (_serverEnv, items) => new Map(items.map((item) => [item.id, new Map()])),
-  check: async (serverEnv, items) => {
-    const results = new Map<string, CheckOutcome>();
-    await inChunks(items, LLM_READING_CHECK_PROFILE, "reading check", async (chunk) => {
-      const checked = await checkReadings(serverEnv, chunk);
-      for (const item of chunk) {
-        const corrections = checked.get(item.id);
-        if (corrections) {
-          results.set(item.id, { corrections });
-        } else {
-          warn(item.text, "reading check returned readings that do not match the kana's words");
-        }
-      }
-    });
-    return results;
-  },
-};
 
 /** A recording aligned to its reviewed kana, with the words it reads differently. */
 type Aligned = {
@@ -217,7 +191,7 @@ function correctionsOf(
  * reviewed kana, and only the words it hears differently go to luna again and to the aligner's
  * score (see `docs` of haqumei-api `/v1/prosody/score`).
  */
-const alignerChecker: ReadingChecker = {
+export const readingChecker: ReadingChecker = {
   review: async (serverEnv, items) => {
     const reviews = new Map<string, Map<number, string>>();
     await inChunks(items, READING_REVIEW_PROFILE, "reading review", async (chunk) => {
@@ -270,12 +244,3 @@ const alignerChecker: ReadingChecker = {
     return results;
   },
 };
-
-export const READING_CHECKERS = {
-  gemini: geminiChecker,
-  aligner: alignerChecker,
-} as const satisfies Record<typeof READING_CHECK, ReadingChecker>;
-
-export function getReadingChecker(): ReadingChecker {
-  return READING_CHECKERS[READING_CHECK];
-}

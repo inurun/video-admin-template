@@ -1,14 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  checkReadings: vi.fn(),
   reviewReadings: vi.fn(),
   judgeReadings: vi.fn(),
   extractCheckedProsody: vi.fn(),
   scoreReadings: vi.fn(),
 }));
 
-vi.mock("../reading-check-gemini", () => ({ checkReadings: mocks.checkReadings }));
 vi.mock("../reading-review", () => ({ reviewReadings: mocks.reviewReadings }));
 vi.mock("../reading-judge", async () => ({
   ...(await vi.importActual<typeof import("../reading-judge")>("../reading-judge")),
@@ -20,7 +18,7 @@ vi.mock("@/server/features/haqumei-api/prosody", () => ({
 }));
 
 import { wordsOf } from "../reading-check";
-import { READING_CHECKERS, type CheckTarget } from "../reading-checkers";
+import { readingChecker, type CheckTarget } from "../reading-checkers";
 
 const env = { OPENROUTER_API_KEY: "secret" };
 const text = "早急に相殺した";
@@ -57,46 +55,8 @@ function wordChecks(gops: Record<number, number> = {}, heard: Record<number, str
   }));
 }
 
-describe("gemini checker", () => {
-  const checker = READING_CHECKERS.gemini;
-  let warn: ReturnType<typeof vi.spyOn>;
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-  });
-
-  afterEach(() => {
-    warn.mockRestore();
-  });
-
-  it("has no review", async () => {
-    await expect(checker.review(env, [{ id: "0", text, kana, fixed: new Set() }])).resolves.toEqual(
-      new Map([["0", new Map()]]),
-    );
-  });
-
-  it("leaves every item of a failed chunk unchecked", async () => {
-    mocks.checkReadings.mockRejectedValueOnce(new Error("HTTP 500"));
-
-    await expect(checker.check(env, [target(), target({ id: "1" })])).resolves.toEqual(new Map());
-    expect(warn).toHaveBeenCalledTimes(2);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("reading check failed"));
-  });
-
-  it("leaves an item the check could not match unchecked", async () => {
-    const correction = { index: 0, surface: "早急", heard: "サッキュー", correct: "サッキュー" };
-    mocks.checkReadings.mockResolvedValueOnce(new Map([["1", [correction]]]));
-
-    await expect(checker.check(env, [target(), target({ id: "1" })])).resolves.toEqual(
-      new Map([["1", { corrections: [correction] }]]),
-    );
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("do not match"));
-  });
-});
-
-describe("aligner checker", () => {
-  const checker = READING_CHECKERS.aligner;
+describe("reading checker", () => {
+  const checker = readingChecker;
   let warn: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {

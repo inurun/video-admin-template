@@ -16,13 +16,7 @@ import {
   type KanaWord,
   type ReadingCorrection,
 } from "./reading-check";
-import {
-  getReadingChecker,
-  warn,
-  type CheckOutcome,
-  type CheckTarget,
-  type ReadingChecker,
-} from "./reading-checkers";
+import { readingChecker, warn, type CheckOutcome, type CheckTarget } from "./reading-checkers";
 import type { ProsodySource } from "./source-config";
 import { getProsodySourceAdapter } from "./sources/registry";
 import type { ProsodySourceContext } from "./sources/types";
@@ -175,16 +169,12 @@ const toCheckTarget = (item: Unchecked): CheckTarget => ({
  * spelled for the TTS, and those are checked once more, expecting the readings the first check
  * settled.
  */
-async function checkReferences(
-  serverEnv: ServerEnv,
-  checker: ReadingChecker,
-  items: readonly Unchecked[],
-) {
+async function checkReferences(serverEnv: ServerEnv, items: readonly Unchecked[]) {
   const checkOwn = async (checking: readonly Unchecked[]) => {
     if (checking.length === 0) {
       return new Map<string, CheckOutcome>();
     }
-    const results = await checker.check(serverEnv, checking.map(toCheckTarget));
+    const results = await readingChecker.check(serverEnv, checking.map(toCheckTarget));
     for (const item of checking) {
       const outcome = results.get(item.id);
       if (outcome) {
@@ -367,7 +357,7 @@ async function analyzeEach(
  * Settles the kana and reference prosody for each target. A text haqumei-api cannot analyze
  * comes back as an error; any later failure only drops the prosody (logged).
  *
- * Analyzer kana go through the reading check together (`READING_CHECK`): the checker's review
+ * Analyzer kana go through the reading check together (`readingChecker`): luna's review
  * runs while their reference audio is made, then the references are checked.
  *
  * An analyzer kana that passed the check before (in any project) is taken as settled: its
@@ -421,14 +411,13 @@ export async function analyzeProsody(
   // The pool settles out of order; read and check in the targets' order.
   toCheck.sort((a, b) => Number(a.id) - Number(b.id));
   if (toCheck.length > 0) {
-    const checker = getReadingChecker();
     // The review reads the analyzer kana as text while the references are made.
     const [wavs, reviews] = await Promise.all([
       synthesizeSources(
         serverEnv,
         toCheck.map((item) => ({ ...item, text: referenceText(item) })),
       ),
-      checker.review(
+      readingChecker.review(
         serverEnv,
         toCheck.map((item) => ({
           id: item.id,
@@ -447,7 +436,7 @@ export async function analyzeProsody(
       }
       return [{ ...item, expected, wav }];
     });
-    const checked = await checkReferences(serverEnv, checker, unchecked);
+    const checked = await checkReferences(serverEnv, unchecked);
     await runPool(unchecked, REFERENCE_CONCURRENCY, async (item) => {
       results.set(item.id, await settleChecked(serverEnv, item, checked.get(item.id)));
     });

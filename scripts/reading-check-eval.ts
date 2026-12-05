@@ -1,10 +1,10 @@
 /**
- * Compares the aligner reading check with the Gemini one, using the settled kana the Gemini
- * check left in cache/prosody/settled as a stand-in for labels.
+ * Compares the reading check with the settled kana the earlier Gemini check left in
+ * cache/prosody/settled, as a stand-in for labels.
  *
  *   pnpm reading-check:eval prepare            # free: analyze again, match settled entries
  *   pnpm reading-check:eval review [--limit 25]  # paid (luna): review only, no audio
- *   pnpm reading-check:eval full [--limit 25]    # paid (Gemini, luna); reference on free S3 Pro only
+ *   pnpm reading-check:eval full [--limit 25]    # paid (luna); reference on free S3 Pro only
  *
  * Results go to cache/eval/reading-check/.
  */
@@ -22,7 +22,7 @@ import {
   wordsOf,
   type ReadingCorrection,
 } from "@/server/features/tts/prosody/reading-check";
-import { READING_CHECKERS } from "@/server/features/tts/prosody/reading-checkers";
+import { readingChecker } from "@/server/features/tts/prosody/reading-checkers";
 import { reviewReadings } from "@/server/features/tts/prosody/reading-review";
 import { prosodySourceFor, type ProsodySource } from "@/server/features/tts/prosody/source-config";
 import { fishSource } from "@/server/features/tts/prosody/sources/fish";
@@ -156,11 +156,11 @@ function compare(item: EvalItem, readings: ReadonlyMap<number, string>) {
       surface: words[index]?.surface,
       analyzer: words[index]?.reading,
       gemini: g ?? null,
-      aligner: n ?? null,
+      check: n ?? null,
       verdict: agree
         ? "same"
         : g === undefined
-          ? "aligner-only"
+          ? "check-only"
           : n === undefined
             ? "missed"
             : "differ",
@@ -193,7 +193,7 @@ async function review() {
       rows.push({ id: item.id, text: item.text, words: diff });
       for (const word of diff) {
         console.log(
-          `#${item.id} ${item.text} [${word.index}]${word.surface} ${word.analyzer}: gemini ${word.gemini ?? "-"}, luna ${word.aligner ?? "-"} (${word.verdict})`,
+          `#${item.id} ${item.text} [${word.index}]${word.surface} ${word.analyzer}: gemini ${word.gemini ?? "-"}, luna ${word.check ?? "-"} (${word.verdict})`,
         );
       }
     }
@@ -229,12 +229,8 @@ async function full() {
       wav,
     });
   }
-  const gemini = await READING_CHECKERS.gemini.check(
-    serverEnv,
-    targets.map((target) => ({ ...target, expected: new Map() })),
-  );
-  const reviews = await READING_CHECKERS.aligner.review(serverEnv, targets);
-  const aligner = await READING_CHECKERS.aligner.check(
+  const reviews = await readingChecker.review(serverEnv, targets);
+  const checked = await readingChecker.check(
     serverEnv,
     targets.flatMap((target) => {
       const expected = reviews.get(target.id);
@@ -242,19 +238,14 @@ async function full() {
     }),
   );
   const rows = items.map((item) => {
-    const g = gemini.get(item.id)?.corrections;
-    const a = aligner.get(item.id)?.corrections;
-    const misread = (corrections?: ReadingCorrection[]) =>
-      corrections?.filter((c) => !sameSpoken(c.heard, c.correct)) ?? null;
+    const corrections = checked.get(item.id)?.corrections;
     return {
       id: item.id,
       text: item.text,
       settledByGemini: item.gemini,
-      gemini: g ?? null,
-      aligner: a ?? null,
-      kana: a ? compare(item, applied(a)) : null,
-      geminiNow: g ? Object.fromEntries(applied(g)) : null,
-      misread: { gemini: misread(g), aligner: misread(a) },
+      corrections: corrections ?? null,
+      kana: corrections ? compare(item, applied(corrections)) : null,
+      misread: corrections?.filter((c) => !sameSpoken(c.heard, c.correct)) ?? null,
     };
   });
   for (const row of rows) {

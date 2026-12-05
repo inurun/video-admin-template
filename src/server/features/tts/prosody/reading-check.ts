@@ -7,7 +7,7 @@ export type ReadingCorrection = { index: number; surface: string; heard: string;
 
 const KANA_WORD = /[^/、？！|]+/gu;
 
-export function splitWord(word: string) {
+function splitWord(word: string) {
   const colon = word.indexOf(":");
   return colon < 0
     ? { surface: undefined, reading: word }

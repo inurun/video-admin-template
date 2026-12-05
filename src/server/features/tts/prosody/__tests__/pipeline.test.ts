@@ -51,7 +51,7 @@ vi.mock("../sources/registry", async () => {
 });
 vi.mock("../reading-checkers", async () => ({
   ...(await vi.importActual<typeof import("../reading-checkers")>("../reading-checkers")),
-  getReadingChecker: () => ({
+  readingChecker: {
     review: mocks.review,
     check: async (env: unknown, items: { id: string }[]) => {
       const corrections = (await mocks.checkReadings(env, items)) as Map<string, unknown[]>;
@@ -62,7 +62,7 @@ vi.mock("../reading-checkers", async () => ({
         }),
       );
     },
-  }),
+  },
 }));
 
 import { analyzeProsody } from "../pipeline";
