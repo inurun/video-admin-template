@@ -8,6 +8,7 @@ const SYSTEM = `You proofread the readings a Japanese text-to-speech analyzer ga
 Each utterance comes as "#<id>", its text, and its kana: the analyzer's reading of the text as numbered words "[n]surface:reading" separated by spaces (punctuation stands alone).
 For every word, decide the reading a native speaker would use for it in this context (on/kun readings, number and counter readings, rendaku, names, particles). List only the words whose reading should change, as their number and the correct reading. Return every utterance; one with nothing to change has an empty list.
 - Readings are katakana as pronounced. Particle は→ワ, へ→エ, を→ヲ. Long vowels as ー.
+- A reading covers its own surface only, never the words after it (主 in 主に is オモ, not オモニ).
 - Judge the sounds (moras) only. Ignore pitch accent.
 - Same sounds written differently (オウ vs オー, エイ vs エー) are not a change, but a missing or extra long vowel is (オーケ vs オーケー), and so is a voicing difference (カ vs ガ).
 `;

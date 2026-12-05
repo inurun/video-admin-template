@@ -19,7 +19,7 @@ export const LLM_READING_CHECK_PROFILE = {
 
 /** Reads every analyzer kana as text and names the words read wrong for their context. */
 export const READING_REVIEW_PROFILE = {
-  id: "gpt-6-luna-reading-review-v1",
+  id: "gpt-6-luna-reading-review-v2",
   model: "openai/gpt-6-luna",
   reasoningEffort: "medium",
   timeoutMs: 180_000,
@@ -34,7 +34,7 @@ export const READING_REVIEW_PROFILE = {
  * have, and the one this context takes.
  */
 export const READING_JUDGE_PROFILE = {
-  id: "gpt-6-luna-reading-judge-v1",
+  id: "gpt-6-luna-reading-judge-v2",
   model: "openai/gpt-6-luna",
   reasoningEffort: "low",
   timeoutMs: 180_000,

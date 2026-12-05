@@ -12,6 +12,7 @@ For each listed word give:
 - correct: the reading a native speaker would use for this word in this context.
 Return every utterance and every listed word.
 - Readings are katakana as pronounced. Particle は→ワ, へ→エ, を→ヲ. Long vowels as ー.
+- A reading covers its own surface only, never the words after it (主 in 主に is オモ, not オモニ).
 - Judge the sounds (moras) only. Ignore pitch accent.
 `;
 
