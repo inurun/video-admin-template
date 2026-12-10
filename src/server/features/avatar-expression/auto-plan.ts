@@ -54,6 +54,13 @@ function withSource<T extends AvatarFields>(item: T, avatarSource: AvatarSource)
   return { ...item, avatarSource };
 }
 
+/** A pending line no job will settle fails instead; pending would keep the editor waiting forever. */
+export function settlePending<T extends AvatarFields>(item: T): T {
+  return item.avatarSource?.kind === "pending"
+    ? withSource(item, { kind: "failed", key: item.avatarSource.key })
+    : item;
+}
+
 /**
  * Marks auto-owned turns whose text changed as pending. Returns the keys to run; a pending turn
  * whose job is still running is left as it is.
@@ -66,7 +73,7 @@ export function planPageExpressions<T extends PlannedTts>(
   const keys: string[] = [];
   const next = groupAvatarTurns(tts).flatMap((turn) => {
     if (!hasTurnExpressions(turn.avatarType)) {
-      return turn.items;
+      return turn.items.map(settlePending);
     }
     const key = expressionTurnKey(
       turn.avatarType,
@@ -76,7 +83,7 @@ export function planPageExpressions<T extends PlannedTts>(
       resolveSavedAvatar(item, previousById.get(item.id), key),
     );
     if (!items.every(isAutoOwned)) {
-      return items;
+      return items.map(settlePending);
     }
 
     const kinds = new Set(
@@ -88,12 +95,7 @@ export function planPageExpressions<T extends PlannedTts>(
       return items;
     }
     if (!options.enabled) {
-      // No LLM: a pending turn would keep the editor polling forever.
-      return items.map((item) =>
-        item.avatarSource?.kind === "pending"
-          ? withSource(item, { kind: "failed", key: item.avatarSource.key })
-          : item,
-      );
+      return items.map(settlePending);
     }
     if (!(kinds.size === 1 && kinds.has("pending") && options.isInFlight(key))) {
       keys.push(key);

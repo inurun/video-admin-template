@@ -7,7 +7,7 @@ import {
 import type { ServerEnv } from "@/server/core/env";
 import { hasOpenRouterApiKey } from "@/server/core/openrouter";
 import { applyExpressions } from "@/server/features/avatar-expression/apply";
-import { planPageExpressions } from "@/server/features/avatar-expression/auto-plan";
+import { planPageExpressions, settlePending } from "@/server/features/avatar-expression/auto-plan";
 import {
   DEFAULT_EXPRESSION,
   expressionTurnKey,
@@ -29,7 +29,7 @@ function jobKey(projectPath: string, pageId: string, key: string) {
   return `${projectPath}\0${pageId}\0${key}`;
 }
 
-/** Marks the turns of a main page whose text changed as pending; other pages pass through. */
+/** Marks the turns of a main page whose text changed as pending; other pages never run auto. */
 export function planSavedPageExpressions(
   serverEnv: ServerEnv,
   projectPath: string,
@@ -37,7 +37,7 @@ export function planSavedPageExpressions(
   previousTtsById: ReadonlyMap<string, SavedTts>,
 ): { page: SavedPage; target?: ExpressionJobTarget } {
   if (page.type !== "main") {
-    return { page };
+    return { page: { ...page, tts: page.tts.map(settlePending) } };
   }
   const planned = planPageExpressions(page.tts, previousTtsById, {
     enabled: hasOpenRouterApiKey(serverEnv),

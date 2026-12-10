@@ -125,6 +125,16 @@ describe("avatar expression jobs", () => {
     });
   });
 
+  it("fails a pending line on a page that never runs auto", () => {
+    const page = {
+      ...project([tts("a", "一", { avatarSource: { kind: "pending", key: "old" } })]).pages[0]!,
+      type: "intro",
+    };
+    const planned = planSavedPageExpressions(env, "p", page as never, new Map());
+    expect(planned.target).toBeUndefined();
+    expect(planned.page.tts[0]?.avatarSource).toEqual({ kind: "failed", key: "old" });
+  });
+
   it("drops the result when the text changed while it ran", async () => {
     const key = expressionTurnKey("demo", ["一"]);
     readSavedProjectMock.mockResolvedValue(

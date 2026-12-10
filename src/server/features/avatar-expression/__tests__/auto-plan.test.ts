@@ -1,7 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AvatarOverride, AvatarSource } from "@/_schemas";
 import { isAutoOwned, planPageExpressions, resolveSavedAvatar } from "../auto-plan";
 import { expressionTurnKey } from "../expression";
+
+const { withoutExpressions } = vi.hoisted(() => ({ withoutExpressions: { value: false } }));
+
+vi.mock("../expression", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../expression")>();
+  return {
+    ...original,
+    hasTurnExpressions: (type: Parameters<typeof original.hasTurnExpressions>[0]) =>
+      !withoutExpressions.value && original.hasTurnExpressions(type),
+  };
+});
+
+afterEach(() => {
+  withoutExpressions.value = false;
+});
 
 type Line = { id: string; text: string; avatar?: AvatarOverride; avatarSource?: AvatarSource };
 
@@ -79,6 +94,56 @@ describe("planPageExpressions", () => {
     );
     expect(planned.keys).toEqual([]);
     expect(planned.tts[0]!.avatarSource).toEqual({ kind: "failed", key: "old" });
+  });
+});
+
+describe("planPageExpressions leaves no pending line behind", () => {
+  const key = keyOf("一");
+  const pendingLine = demo({ id: "a", text: "一", avatarSource: { kind: "pending", key } });
+
+  it("fails a pending line whose speaker has no expressions", () => {
+    withoutExpressions.value = true;
+    const planned = planPageExpressions([pendingLine], new Map(), enabled);
+    expect(planned.keys).toEqual([]);
+    expect(planned.tts[0]!.avatarSource).toEqual({ kind: "failed", key });
+  });
+
+  it("fails a pending line in a turn that gained a hand-set line", () => {
+    const planned = planPageExpressions(
+      [
+        demo({ id: "a", text: "一", avatarSource: { kind: "pending", key: "old" } }),
+        demo({ id: "b", text: "二", avatar: { eyes: "x" }, avatarSource: { kind: "manual" } }),
+      ],
+      new Map(),
+      enabled,
+    );
+    expect(planned.keys).toEqual([]);
+    expect(planned.tts.map((item) => item.avatarSource)).toEqual([
+      { kind: "failed", key: "old" },
+      { kind: "manual" },
+    ]);
+  });
+
+  it("fails a pending line carried over from disk into a turn auto skips", () => {
+    const planned = planPageExpressions(
+      [
+        demo({ id: "a", text: "一" }),
+        demo({ id: "b", text: "二", avatar: { eyes: "x" }, avatarSource: { kind: "manual" } }),
+      ],
+      new Map([["a", { avatarSource: { kind: "pending", key: "old" } as AvatarSource }]]),
+      enabled,
+    );
+    expect(planned.tts[0]!.avatarSource).toEqual({ kind: "failed", key: "old" });
+  });
+
+  it("reruns a pending turn carried over from disk whose job is gone", () => {
+    const planned = planPageExpressions(
+      [demo({ id: "a", text: "一" })],
+      new Map([["a", { avatarSource: { kind: "pending", key } as AvatarSource }]]),
+      enabled,
+    );
+    expect(planned.keys).toEqual([key]);
+    expect(planned.tts[0]!.avatarSource).toEqual({ kind: "pending", key });
   });
 });
 
