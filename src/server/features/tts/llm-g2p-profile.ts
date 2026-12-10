@@ -13,9 +13,9 @@ export const LLM_G2P_PROFILE = {
 
 /** repair は指摘された箇所を直すだけなので、安いモデルに任せる。 */
 export const LLM_G2P_REPAIR_PROFILE = {
-  id: "gpt-6-luna-repair-v1",
-  model: "openai/gpt-6-luna",
-  reasoningEffort: "medium",
+  id: "gemini-3.8-flash-repair-v1",
+  model: "google/gemini-3.8-flash",
+  reasoningEffort: "low",
   timeoutMs: 180_000,
   maxTokens: 32_768,
   retryLimit: 3,

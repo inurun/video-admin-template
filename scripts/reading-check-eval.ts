@@ -3,8 +3,8 @@
  * cache/prosody/settled, as a stand-in for labels.
  *
  *   pnpm reading-check:eval prepare            # free: analyze again, match settled entries
- *   pnpm reading-check:eval review [--limit 25]  # paid (luna): review only, no audio
- *   pnpm reading-check:eval full [--limit 25]    # paid (luna); reference on free S3 Pro only
+ *   pnpm reading-check:eval review [--limit 25]  # paid (Flash): review only, no audio
+ *   pnpm reading-check:eval full [--limit 25]    # paid (Flash); reference on free S3 Pro only
  *
  * Results go to cache/eval/reading-check/.
  */
@@ -193,7 +193,7 @@ async function review() {
       rows.push({ id: item.id, text: item.text, words: diff });
       for (const word of diff) {
         console.log(
-          `#${item.id} ${item.text} [${word.index}]${word.surface} ${word.analyzer}: gemini ${word.gemini ?? "-"}, luna ${word.check ?? "-"} (${word.verdict})`,
+          `#${item.id} ${item.text} [${word.index}]${word.surface} ${word.analyzer}: gemini ${word.gemini ?? "-"}, flash ${word.check ?? "-"} (${word.verdict})`,
         );
       }
     }

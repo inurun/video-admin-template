@@ -357,7 +357,7 @@ async function analyzeEach(
  * Settles the kana and reference prosody for each target. A text haqumei-api cannot analyze
  * comes back as an error; any later failure only drops the prosody (logged).
  *
- * Analyzer kana go through the reading check together (`readingChecker`): luna's review
+ * Analyzer kana go through the reading check together (`readingChecker`): Flash's review
  * runs while their reference audio is made, then the references are checked.
  *
  * An analyzer kana that passed the check before (in any project) is taken as settled: its

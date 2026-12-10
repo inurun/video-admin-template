@@ -19,7 +19,7 @@ function respond(content: unknown) {
   return new Response(
     JSON.stringify({
       id: "generation-1",
-      model: "openai/gpt-6-luna",
+      model: "google/gemini-3.8-flash",
       choices: [{ finish_reason: "stop", message: { content: JSON.stringify(content) } }],
       usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15, cost: 0.0001 },
     }),
@@ -63,7 +63,7 @@ describe("generateAvatarExpressions", () => {
 
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     const body = JSON.parse(String(init.body));
-    expect(body.reasoning).toEqual({ effort: "none" });
+    expect(body.reasoning).toEqual({ effort: "low" });
     expect(JSON.parse(body.messages[1].content).turns).toEqual([
       { id: "t1", avatar: "demo", lines: ["してねーよ！", "ほんとに"] },
     ]);

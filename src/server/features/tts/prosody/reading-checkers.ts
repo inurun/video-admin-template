@@ -187,8 +187,8 @@ function correctionsOf(
 }
 
 /**
- * luna reviews every analyzer kana as text; the aligner compares each recording with the
- * reviewed kana, and only the words it hears differently go to luna again and to the aligner's
+ * Flash reviews every analyzer kana as text; the aligner compares each recording with the
+ * reviewed kana, and only the words it hears differently go to Flash again and to the aligner's
  * score (see `docs` of haqumei-api `/v1/prosody/score`).
  */
 export const readingChecker: ReadingChecker = {

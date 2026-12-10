@@ -61,8 +61,8 @@ describe("reviewReadings", () => {
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     const body = JSON.parse(String(init.body));
     expect(body).toMatchObject({
-      model: "openai/gpt-6-luna",
-      reasoning: { effort: "medium" },
+      model: "google/gemini-3.8-flash",
+      reasoning: { effort: "low" },
       response_format: { json_schema: { name: "reading_review", strict: true } },
     });
     expect(body.messages[1].content).toBe(
