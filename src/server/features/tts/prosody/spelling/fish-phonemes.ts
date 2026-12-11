@@ -1,5 +1,6 @@
 import { pitchesForAccent, splitKanaMoras } from "@/_schemas";
 import { applyReadings } from "../reading-check";
+import { isGap, matchSurfaces, type SurfaceSpan } from "./surface-spans";
 
 /**
  * Fish Audio phoneme tags for the reference TTS: OpenJTalk romaji with a pitch digit after each
@@ -159,43 +160,78 @@ function phrasesOf(kana: string): Phrase[] {
   return phrases;
 }
 
+/** Neighboring phrases joined where a number spelled over several words crosses their edge. */
+function unitsOf(phrases: readonly Phrase[], spans: readonly SurfaceSpan[]) {
+  const units: Phrase[][] = [];
+  for (const phrase of phrases) {
+    const edge = phrase.words[0]!.index - 1;
+    const previous = units.at(-1);
+    if (previous && spans.some((span) => span.first <= edge && span.last > edge)) {
+      previous.push(phrase);
+    } else {
+      units.push([phrase]);
+    }
+  }
+  return units;
+}
+
+/**
+ * The text spans that read exactly the unit's words, in order; `undefined` when a word was not
+ * found or other text sits between them.
+ */
+function unitSpans(text: string, unit: readonly Phrase[], spans: readonly SurfaceSpan[]) {
+  const words = unit.flatMap((phrase) => phrase.words);
+  const first = words[0]!.index;
+  const last = words.at(-1)!.index;
+  const inside = spans.filter((span) => span.last >= first && span.first <= last);
+  const covered = inside.reduce((count, span) => count + span.last - span.first + 1, 0);
+  if (
+    covered !== words.length ||
+    inside.some((span, i) => i > 0 && !isGap(text.slice(inside[i - 1]!.end, span.at)))
+  ) {
+    return undefined;
+  }
+  return inside;
+}
+
 /**
  * The text the reference TTS reads: every accent phrase holding one of the given words is
  * replaced by Fish phonemes of the kana with those readings put in (the pitch of a word only
  * exists within its phrase). A phrase whose moras have no phoneme falls back to the words in
- * katakana. Words are matched in the text by surface, left to right.
+ * katakana. Words are matched in the text by surface (see `matchSurfaces`); phrases sharing a
+ * number are replaced together, and a phrase whose words are not all found stays as written.
  */
 export function phonemeSpell(text: string, kana: string, readings: ReadonlyMap<number, string>) {
   if (readings.size === 0) {
     return text;
   }
+  const phrases = phrasesOf(applyReadings(kana, new Map(readings)));
+  const words = phrases.flatMap((phrase) => phrase.words);
+  const spans = matchSurfaces(
+    text,
+    words.map((word) => word.surface),
+  );
   let out = "";
   let written = 0;
-  let cursor = 0;
-  for (const phrase of phrasesOf(applyReadings(kana, new Map(readings)))) {
-    const spans: { word: Phrase["words"][number]; at: number; end: number }[] = [];
-    for (const word of phrase.words) {
-      const at = text.indexOf(word.surface, cursor);
-      if (at >= 0) {
-        cursor = at + word.surface.length;
-        spans.push({ word, at, end: cursor });
-      }
-    }
-    const first = spans[0];
-    const last = spans.at(-1);
-    if (!first || !last || !phrase.words.some((word) => readings.has(word.index))) {
+  for (const unit of unitsOf(phrases, spans)) {
+    if (!unit.some((phrase) => phrase.words.some((word) => readings.has(word.index)))) {
       continue;
     }
-    const phonemes = fishPhrasePhonemes(phrase.moras, phrase.accent);
-    if (phonemes) {
-      out += `${text.slice(written, first.at)}${PHONEME_START}${phonemes}${PHONEME_END}`;
-      written = last.end;
+    const inside = unitSpans(text, unit, spans);
+    if (!inside) {
       continue;
     }
-    for (const { word, at, end } of spans) {
-      if (readings.has(word.index)) {
-        out += `${text.slice(written, at)}${word.reading}`;
-        written = end;
+    const phonemes = unit.map((phrase) => fishPhrasePhonemes(phrase.moras, phrase.accent));
+    if (phonemes.every((phrase) => phrase !== undefined)) {
+      out += `${text.slice(written, inside[0]!.at)}${PHONEME_START}${phonemes.join("")}${PHONEME_END}`;
+      written = inside.at(-1)!.end;
+      continue;
+    }
+    for (const span of inside) {
+      const group = words.slice(span.first, span.last + 1);
+      if (group.some((word) => readings.has(word.index))) {
+        out += `${text.slice(written, span.at)}${group.map((word) => word.reading).join("")}`;
+        written = span.end;
       }
     }
   }

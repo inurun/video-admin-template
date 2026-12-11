@@ -3,7 +3,8 @@ import { splitKanaMoras } from "@/_schemas";
 import { fishPhrasePhonemes, phonemeSpell } from "../fish-phonemes";
 
 const phrase = (kana: string, accent?: number) => fishPhrasePhonemes(splitKanaMoras(kana), accent);
-const ph = (phonemes: string) => `<|phoneme_start|>${phonemes}<|phoneme_end|>`;
+const ph = (...phrases: (string | undefined)[]) =>
+  `<|phoneme_start|>${phrases.join("")}<|phoneme_end|>`;
 
 describe("fishPhrasePhonemes", () => {
   it("tells 箸が, 橋が and 端が apart by pitch, as in Fish's examples", () => {
@@ -57,6 +58,71 @@ describe("phonemeSpell", () => {
     expect(phonemeSpell("ABCです", "ABC:エービーシー|です:デ'ス", new Map([[0, "ABC"]]))).toBe(
       "ABCです",
     );
+  });
+
+  it("finds Latin words the analyzer wrote full-width, spaces between them included", () => {
+    const kana =
+      "Ｇｏｏｇｌｅ:グーグル|ＡＩ:エーアイ|Ｐｒｏ:プロ|を:ヲ'/契約:ケーヤク|し:シ|た:タ'|の:ノ|だ:ダ";
+    expect(phonemeSpell("Google AI Proを契約したのだ", kana, new Map([[0, "グーグル"]]))).toBe(
+      `${ph(phrase("グーグルエーアイプロヲ"))}契約したのだ`,
+    );
+    expect(
+      phonemeSpell(
+        "今後はGoogle AI Proに含まれるYoutubeLiteにする",
+        "今後:コンゴ|は:ワ'/Ｇｏｏｇｌｅ:グーグル|ＡＩ:エーアイ|Ｐｒｏ:プロ|に:ニ'/含ま:フクマ|れる:レ'ル|ＹｏｕｔｕｂｅＬｉｔｅ:ユーチューブリット|に:ニ|する:スル",
+        new Map([[8, "ユーチューブライト"]]),
+      ),
+    ).toBe(`今後はGoogle AI Proに${ph(phrase("フクマレルユーチューブライトニスル", 4))}`);
+    expect(
+      phonemeSpell(
+        "ショートとYoutubeMusicで広告が出る",
+        "ショート:ショ'ート|と:ト/Ｙｏｕｔｕｂｅ:ユーチューブ|Ｍｕｓｉｃ:ミュ'ージック|で:デ/広告:コーコク|が:ガ'/出:デ|る:ル'",
+        new Map([[3, "ミュージック"]]),
+      ),
+    ).toBe(`ショートと${ph(phrase("ユーチューブミュージックデ", 6))}広告が出る`);
+    expect(
+      phonemeSpell(
+        "NanoBanana3に移行するのだ",
+        "ＮａｎｏＢａｎａｎａ３:ナノバナナサン|に:ニ'/移行:イコー|する:スル'|の:ノ|だ:ダ",
+        new Map([[0, "ナノバナナスリー"]]),
+      ),
+    ).toBe(`${ph(phrase("ナノバナナスリーニ"))}移行するのだ`);
+    expect(phonemeSpell("Google", "Ｇｏｏｇｌｅ:グーグル'", new Map([[0, "グーグル"]]))).toBe(
+      ph(phrase("グーグル")),
+    );
+  });
+
+  it("finds numbers the analyzer spelled in kanji", () => {
+    const text = "そこにおまけでAntigravityと5TBのストレージがついてくる";
+    const words =
+      "そこ:ソコ|に:ニ'/おまけ:オマケ|で:デ'/Ａｎｔｉｇｒａｖｉｔｙ:アンティグラビティ|と:ト'/五:ゴ|ＴＢ:テラバ'イト|の:ノ/ストレージ:ストレ'ージ|が:ガ/つい:ツ'イ|て:テ|くる:クル";
+    expect(phonemeSpell(text, words, new Map([[4, "アンチグラビティ"]]))).toBe(
+      `そこにおまけで${ph(phrase("アンチグラビティト"))}5TBのストレージがついてくる`,
+    );
+    expect(phonemeSpell(text, words, new Map([[7, "テラバイト"]]))).toBe(
+      `そこにおまけでAntigravityと${ph(phrase("ゴテラバイトノ", 4))}ストレージがついてくる`,
+    );
+  });
+
+  it("replaces together the phrases a number in kanji spans", () => {
+    const text = "1600円で3.8倍、10,000人";
+    const words =
+      "千:セ'ン/六:ロッ|百:ピャク'|円:エン|で:デ/三:サン|．:テン'/八:ハチ'|倍:バイ、一:イチ|万:マン|人:ニ'ン";
+    expect(phonemeSpell(text, words, new Map([[3, "エン"]]))).toBe(
+      `${ph(phrase("セン", 1), phrase("ロッピャクエンデ", 4))}3.8倍、10,000人`,
+    );
+    expect(phonemeSpell(text, words, new Map([[8, "バイ"]]))).toBe(
+      `1600円で${ph(phrase("サンテン", 4), phrase("ハチバイ", 2))}、10,000人`,
+    );
+    expect(phonemeSpell(text, words, new Map([[11, "ニン"]]))).toBe(
+      `1600円で3.8倍、${ph(phrase("イチマンニン", 5))}`,
+    );
+  });
+
+  it("leaves a phrase alone when one of its words is not in the text", () => {
+    const text = "Google AIを使う";
+    const words = "Ｇｏｏｇｌｅ:グーグル|ＡＩ:エーアイ|Ｐｒｏ:プロ|を:ヲ'/使う:ツカウ";
+    expect(phonemeSpell(text, words, new Map([[3, "オ"]]))).toBe(text);
   });
 
   it("leaves the text alone without readings", () => {
