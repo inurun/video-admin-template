@@ -367,6 +367,11 @@ function SidebarRail({
   const dragStartRef = React.useRef<{ startX: number; startWidth: number } | null>(null);
   const draggedRef = React.useRef(false);
 
+  // Collapsed, the rail would sit over the icon buttons; SidebarTrigger reopens instead.
+  if (state !== "expanded") {
+    return null;
+  }
+
   return (
     <button
       data-sidebar="rail"
@@ -377,12 +382,7 @@ function SidebarRail({
       onPointerDown={(event) => {
         onPointerDown?.(event);
         draggedRef.current = false;
-        if (
-          event.defaultPrevented ||
-          !onWidthChange ||
-          width === undefined ||
-          state !== "expanded"
-        ) {
+        if (event.defaultPrevented || !onWidthChange || width === undefined) {
           return;
         }
         dragStartRef.current = {
@@ -422,7 +422,6 @@ function SidebarRail({
         "after:absolute after:inset-y-0 after:w-0.5 after:bg-transparent hover:after:bg-sidebar-border",
         "group-data-[side=left]:after:right-0 group-data-[side=right]:after:left-0",
         "cursor-ew-resize",
-        "[[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize",
         className,
       )}
       {...props}
