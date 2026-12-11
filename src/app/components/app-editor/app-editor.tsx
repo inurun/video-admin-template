@@ -78,7 +78,7 @@ function EditorPreviewRow({
         collapsedSize={72}
         defaultSize="70%"
         minSize="40%"
-        className="min-h-0 min-w-0 overflow-hidden"
+        className="min-h-0 min-w-0 overflow-clip"
       >
         <EditorColumn />
       </ResizablePanel>
@@ -88,7 +88,7 @@ function EditorPreviewRow({
         defaultSize="30%"
         minSize="20%"
         maxSize="50%"
-        className="min-h-0 overflow-hidden"
+        className="min-h-0 overflow-clip"
       >
         <PreviewConfigColumn fillHeight configOpen={configOpen} />
       </ResizablePanel>
@@ -106,7 +106,7 @@ export function AppEditor() {
 
   return (
     <PageEditorProviders>
-      <div className="h-full min-h-0 overflow-hidden">
+      <div className="h-full min-h-0 overflow-clip">
         {isDesktop ? (
           <ResizablePanelGroup
             id={shellId}
@@ -117,9 +117,9 @@ export function AppEditor() {
           >
             <ResizablePanel
               id="editor-preview"
-              defaultSize="75%"
+              defaultSize="85%"
               minSize="40%"
-              className="min-h-0 overflow-hidden"
+              className="min-h-0 overflow-clip"
             >
               <EditorPreviewRow
                 configOpen={configOpen}
@@ -132,9 +132,9 @@ export function AppEditor() {
             <ResizableHandle withHandle className="my-2.5" />
             <ResizablePanel
               id="timeline"
-              defaultSize="25%"
+              defaultSize="15%"
               minSize="0%"
-              className="min-h-0 overflow-hidden"
+              className="min-h-0 overflow-clip"
             >
               <div className={getTimelinePaneClassName()}>
                 <TimelineView />

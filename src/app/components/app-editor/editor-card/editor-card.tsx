@@ -79,8 +79,8 @@ export function EditorCard() {
             </div>
           </div>
         </CardHeader>
-        <CollapsibleContent className="min-h-0 flex-1 overflow-hidden">
-          <CardContent className="h-full min-h-0 overflow-hidden">
+        <CollapsibleContent className="min-h-0 flex-1 overflow-clip">
+          <CardContent className="h-full min-h-0 overflow-clip">
             <div className="grid h-full min-h-0 gap-4 sm:grid-cols-[minmax(50px,150px)_minmax(200px,1fr)]">
               <PageList />
               {showPageForm && selectedPageId && selectedPageType ? (

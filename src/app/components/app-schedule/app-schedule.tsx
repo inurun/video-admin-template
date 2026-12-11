@@ -11,7 +11,7 @@ export function AppSchedule() {
       <header className="grid gap-1">
         <h1 className="font-heading text-xl font-bold tracking-tight">Schedule</h1>
       </header>
-      <div className="grid gap-2 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,25rem)_minmax(22rem,1fr)] lg:overflow-hidden">
+      <div className="grid gap-2 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,25rem)_minmax(22rem,1fr)] lg:overflow-clip">
         <Card className="h-fit min-w-0 self-start">
           <CardContent className="pt-2">
             <ScheduleCalendar

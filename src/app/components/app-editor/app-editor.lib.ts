@@ -1,7 +1,7 @@
 import { cn } from "@/_shared/lib/utils";
 
 export function getPreviewConfigColumnClassName(fillHeight: boolean) {
-  return cn("flex min-h-0 flex-col gap-4", fillHeight && "h-full overflow-hidden");
+  return cn("flex min-h-0 flex-col gap-4", fillHeight && "h-full overflow-clip");
 }
 
 export function getPreviewPaneClassName() {
@@ -16,9 +16,9 @@ export function getConfigPaneClassName(fillHeight: boolean, configOpen: boolean)
 }
 
 export function getEditorColumnClassName() {
-  return "flex h-full min-h-0 max-w-full flex-col gap-4 overflow-hidden";
+  return "flex h-full min-h-0 max-w-full flex-col gap-4 overflow-clip";
 }
 
 export function getTimelinePaneClassName() {
-  return "min-h-0 min-w-0 h-full overflow-hidden";
+  return "min-h-0 min-w-0 h-full overflow-clip";
 }

@@ -78,14 +78,14 @@ function AppMain() {
   }
   if (isDictionaryRoute(route)) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col overflow-clip">
         <AppDictionary />
       </div>
     );
   }
   if (isG2pReviewRoute(route)) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col overflow-clip">
         <AppG2pReview />
       </div>
     );
@@ -93,9 +93,9 @@ function AppMain() {
 
   return (
     <VideoPlayerControlProvider>
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-clip">
         <AppHeader />
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div className="flex min-h-0 flex-1 flex-col overflow-clip">
           <AppEditor />
         </div>
       </div>
@@ -107,8 +107,8 @@ export default function App() {
   return (
     <AppProviders>
       <AppSidebar>
-        <SidebarInset className="min-h-0 overflow-hidden md:max-h-[calc(100svh-1rem)]">
-          <main className="mx-auto flex h-full min-h-0 w-full max-w-[1600px] flex-col gap-2 overflow-hidden p-2">
+        <SidebarInset className="h-svh min-h-0 overflow-clip md:h-[calc(100svh-1rem)]">
+          <main className="mx-auto flex h-full min-h-0 w-full max-w-[1600px] flex-col gap-2 overflow-clip p-2">
             <AppMain />
           </main>
         </SidebarInset>

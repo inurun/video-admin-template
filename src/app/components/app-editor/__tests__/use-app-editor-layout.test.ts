@@ -29,7 +29,7 @@ describe("desktop editor layout", () => {
 
   it("fills the preview config column and scrolls open config", () => {
     expect(getPreviewConfigColumnClassName(true)).toContain("h-full");
-    expect(getPreviewConfigColumnClassName(true)).toContain("overflow-hidden");
+    expect(getPreviewConfigColumnClassName(true)).toContain("overflow-clip");
     expect(getPreviewConfigColumnClassName(false)).not.toContain("h-full");
     expect(getConfigPaneClassName(true, true)).toContain("overflow-y-auto");
     expect(getConfigPaneClassName(true, false)).toContain("shrink-0");
@@ -38,6 +38,6 @@ describe("desktop editor layout", () => {
 
   it("fills the timeline pane on desktop", () => {
     expect(getTimelinePaneClassName()).toContain("h-full");
-    expect(getTimelinePaneClassName()).toContain("overflow-hidden");
+    expect(getTimelinePaneClassName()).toContain("overflow-clip");
   });
 });

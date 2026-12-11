@@ -28,7 +28,7 @@ export function TimelineView() {
       onFocus={onFocus}
       onBlur={onBlur}
       onPointerDownCapture={onPointerDownCapture}
-      className="flex h-full min-h-0 select-none flex-col overflow-hidden rounded-xl bg-card text-sm ring-1 ring-foreground/10 outline-none focus-visible:ring-ring"
+      className="flex h-full min-h-0 select-none flex-col overflow-clip rounded-xl bg-card text-sm ring-1 ring-foreground/10 outline-none focus-visible:ring-ring"
     >
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto scrollbar-none">
         <div className="relative min-w-full" style={{ width: labelWidth + contentWidth }}>

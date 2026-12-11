@@ -16,8 +16,8 @@ export function AppG2pReview() {
   useAppG2pReviewHotkeys(state);
 
   return (
-    <div className="grid min-h-0 flex-1 gap-2 overflow-hidden lg:grid-cols-[24rem_minmax(0,1fr)]">
-      <Card className="flex min-h-0 min-w-0 flex-col overflow-hidden">
+    <div className="grid min-h-0 flex-1 gap-2 overflow-clip lg:grid-cols-[24rem_minmax(0,1fr)]">
+      <Card className="flex min-h-0 min-w-0 flex-col overflow-clip">
         <CardHeader>
           <CardTitle>G2P review</CardTitle>
           <CardAction className="text-sm text-muted-foreground">{state.progress}</CardAction>
@@ -59,7 +59,7 @@ export function AppG2pReview() {
           </div>
         </CardContent>
       </Card>
-      <Card className="flex min-h-0 min-w-0 flex-col overflow-hidden">
+      <Card className="flex min-h-0 min-w-0 flex-col overflow-clip">
         <CardContent className="grid min-h-0 flex-1">
           {state.selected ? (
             <G2pReviewDetail

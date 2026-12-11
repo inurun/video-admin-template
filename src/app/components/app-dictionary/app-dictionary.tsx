@@ -17,8 +17,8 @@ type DictionaryState = ReturnType<typeof useAppDictionary>;
 
 function DictionaryWorkspace({ state }: { state: DictionaryState }) {
   return (
-    <div className="grid min-h-0 flex-1 gap-2 overflow-hidden lg:grid-cols-[20rem_minmax(0,1fr)]">
-      <Card className="flex min-h-0 min-w-0 flex-col overflow-hidden">
+    <div className="grid min-h-0 flex-1 gap-2 overflow-clip lg:grid-cols-[20rem_minmax(0,1fr)]">
+      <Card className="flex min-h-0 min-w-0 flex-col overflow-clip">
         <CardHeader>
           <CardTitle>Entries</CardTitle>
           <CardAction>
@@ -27,7 +27,7 @@ function DictionaryWorkspace({ state }: { state: DictionaryState }) {
             </Button>
           </CardAction>
         </CardHeader>
-        <CardContent className="grid min-h-0 flex-1 gap-3 overflow-hidden">
+        <CardContent className="grid min-h-0 flex-1 gap-3 overflow-clip">
           <Input
             placeholder="Search surface"
             value={state.query}
@@ -76,7 +76,7 @@ function DictionaryWorkspace({ state }: { state: DictionaryState }) {
         </CardContent>
       </Card>
 
-      <Card className="flex min-h-0 min-w-0 flex-col overflow-hidden">
+      <Card className="flex min-h-0 min-w-0 flex-col overflow-clip">
         <CardHeader>
           <CardTitle>
             {state.draft
@@ -144,7 +144,7 @@ function DictionaryWorkspace({ state }: { state: DictionaryState }) {
 export function AppDictionary() {
   const state = useAppDictionary();
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-clip">
       <header>
         <h1 className="font-heading text-xl font-bold tracking-tight">Dictionary</h1>
         <p className="text-xs text-muted-foreground">
@@ -157,7 +157,7 @@ export function AppDictionary() {
         onValueChange={(value) => {
           if (value === "fixed" || value === "contextual") state.setKind(value);
         }}
-        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        className="flex min-h-0 flex-1 flex-col overflow-clip"
       >
         <TabsList>
           {TABS.map((tab) => (
@@ -170,7 +170,7 @@ export function AppDictionary() {
           <TabsContent
             key={tab.kind}
             value={tab.kind}
-            className="flex min-h-0 flex-1 flex-col overflow-hidden"
+            className="flex min-h-0 flex-1 flex-col overflow-clip"
           >
             {state.kind === tab.kind ? <DictionaryWorkspace state={state} /> : null}
           </TabsContent>

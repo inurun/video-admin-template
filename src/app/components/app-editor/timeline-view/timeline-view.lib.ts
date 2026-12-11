@@ -12,7 +12,7 @@ export const TIMELINE_TRACK_LABEL_WIDTH_PX = 88;
 export const TIMELINE_MIN_PIXELS_PER_SECOND = 24;
 export const TIMELINE_LANE_HEIGHT_PX = 28;
 
-export type TimelineLaneClipKind = "page" | "transition" | "nested";
+export type TimelineLaneClipKind = "page" | "transition";
 
 export type TimelineLaneClip = {
   id: string;
@@ -29,124 +29,34 @@ export type TimelineLane = {
   clips: TimelineLaneClip[];
 };
 
-type ClipLabelRecord = {
-  kind: TimelineLaneClipKind;
-  label: string;
-  pageType?: PageType;
-};
-
-type AbsoluteClip = SavedTimelineClip & { startSec: number };
-
-export function flattenNestedClips(clips: SavedTimelineClip[], parentStartSec = 0): AbsoluteClip[] {
-  return clips.flatMap((clip) => {
-    const startSec = parentStartSec + clip.startSec;
-    return clip.clips.flatMap((child) => {
-      const childStartSec = startSec + child.startSec;
-      return [{ ...child, startSec: childStartSec }, ...flattenNestedClips([child], startSec)];
-    });
-  });
-}
-
-export function packOverlappingClips(clips: TimelineLaneClip[]): TimelineLaneClip[][] {
-  const sorted = [...clips].sort((left, right) => left.startSec - right.startSec);
-  const rows: TimelineLaneClip[][] = [];
-  const rowEnds: number[] = [];
-
-  for (const clip of sorted) {
-    const rowIndex = rowEnds.findIndex((endSec) => endSec <= clip.startSec);
-    if (rowIndex === -1) {
-      rows.push([clip]);
-      rowEnds.push(clip.startSec + clip.durationSec);
-      continue;
-    }
-    rows[rowIndex]?.push(clip);
-    rowEnds[rowIndex] = clip.startSec + clip.durationSec;
-  }
-
-  return rows;
-}
-
-export function buildClipLabelIndex(
-  itemsById: Record<string, SavedSequenceItem>,
-): Map<string, ClipLabelRecord> {
-  const index = new Map<string, ClipLabelRecord>();
-
-  for (const item of Object.values(itemsById)) {
-    if (item.type === "transition") {
-      index.set(item.id, { kind: "transition", label: item.variant });
-      continue;
-    }
-
-    const title = item.title.trim();
-    index.set(item.id, {
-      kind: "page",
-      label: title === "" ? item.type : title,
-      pageType: item.type,
-    });
-
-    for (const tts of item.tts) {
-      const text = tts.text.trim();
-      index.set(tts.id, { kind: "nested", label: text === "" ? tts.id : text });
-    }
-
-    if (item.type === "comments") {
-      for (const group of item.commentGroups) {
-        const displayText = group.displayText?.trim();
-        index.set(group.id, {
-          kind: "nested",
-          label: displayText && displayText !== "" ? displayText : group.id,
-        });
-      }
-    }
-  }
-
-  return index;
-}
-
 function toLaneClip(
-  clip: { id: string; startSec: number; durationSec: number },
-  labels: Map<string, ClipLabelRecord>,
+  clip: SavedTimelineClip,
+  itemsById: Record<string, SavedSequenceItem>,
 ): TimelineLaneClip {
-  const record = labels.get(clip.id);
-  return {
-    id: clip.id,
-    startSec: clip.startSec,
-    durationSec: clip.durationSec,
-    label: record?.label ?? clip.id,
-    kind: record?.kind ?? "nested",
-    pageType: record?.pageType,
-  };
+  const base = { id: clip.id, startSec: clip.startSec, durationSec: clip.durationSec };
+  const item = itemsById[clip.id];
+  if (!item) {
+    return { ...base, label: clip.id, kind: "page" };
+  }
+  if (item.type === "transition") {
+    return { ...base, label: item.variant, kind: "transition" };
+  }
+  const title = item.title.trim();
+  return { ...base, label: title === "" ? item.type : title, kind: "page", pageType: item.type };
 }
 
 export function buildTimelineLanes(
   timeline: SavedTimeline,
   itemsById: Record<string, SavedSequenceItem>,
 ): TimelineLane[] {
-  const labels = buildClipLabelIndex(itemsById);
-
   // BGM plays are audio-manifest input, not something the editor timeline shows.
-  return timeline.tracks.flatMap((track) => {
-    if (track.id === BGM_TRACK_ID) {
-      return [];
-    }
-    const rootLane: TimelineLane = {
+  return timeline.tracks
+    .filter((track) => track.id !== BGM_TRACK_ID)
+    .map((track) => ({
       id: `${track.id}:root`,
       label: track.id,
-      clips: track.clips.map((clip) => toLaneClip(clip, labels)),
-    };
-    const nestedRows = packOverlappingClips(
-      flattenNestedClips(track.clips).map((clip) => toLaneClip(clip, labels)),
-    );
-
-    return [
-      rootLane,
-      ...nestedRows.map((clips, index) => ({
-        id: `${track.id}:nested:${index}`,
-        label: "",
-        clips,
-      })),
-    ];
-  });
+      clips: track.clips.map((clip) => toLaneClip(clip, itemsById)),
+    }));
 }
 
 export function getTimelinePixelsPerSecond(durationSec: number, viewportWidth: number) {
@@ -211,9 +121,6 @@ export function getClipBarStyle(clip: TimelineLaneClip, pixelsPerSecond: number)
 export function getClipBarClassName(clip: TimelineLaneClip) {
   if (clip.kind === "transition") {
     return "bg-muted-foreground/40";
-  }
-  if (clip.kind === "nested") {
-    return "bg-cyan-700/80";
   }
   return "bg-slate-600";
 }

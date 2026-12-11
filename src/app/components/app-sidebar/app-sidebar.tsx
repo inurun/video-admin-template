@@ -114,7 +114,7 @@ export function AppSidebar({ children }: { children: ReactNode }) {
     <SidebarProvider
       open={open}
       onOpenChange={onOpenChange}
-      className="h-svh overflow-hidden"
+      className="h-svh min-h-0 overflow-clip"
       style={{ "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}
     >
       <AppSidebarContent />

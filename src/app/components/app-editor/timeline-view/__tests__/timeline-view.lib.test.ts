@@ -8,54 +8,14 @@ import {
 import {
   TIMELINE_MIN_PIXELS_PER_SECOND,
   buildTimelineLanes,
-  flattenNestedClips,
   frameToX,
   getTimelinePixelsPerSecond,
-  packOverlappingClips,
   stepFrame,
   xToFrame,
-  type TimelineLaneClip,
 } from "../timeline-view.lib";
 
-function clip(id: string, startSec: number, durationSec: number): TimelineLaneClip {
-  return { id, startSec, durationSec, label: id, kind: "nested" };
-}
-
 describe("timeline view", () => {
-  it("flattens nested clips onto the parent start", () => {
-    expect(
-      flattenNestedClips([
-        {
-          id: "page",
-          startSec: 10,
-          durationSec: 5,
-          clips: [
-            { id: "tts", startSec: 1, durationSec: 2, clips: [] },
-            {
-              id: "group",
-              startSec: 0,
-              durationSec: 3,
-              clips: [{ id: "inner", startSec: 0.5, durationSec: 1, clips: [] }],
-            },
-          ],
-        },
-      ]).map((item) => ({ id: item.id, startSec: item.startSec, durationSec: item.durationSec })),
-    ).toEqual([
-      { id: "tts", startSec: 11, durationSec: 2 },
-      { id: "group", startSec: 10, durationSec: 3 },
-      { id: "inner", startSec: 10.5, durationSec: 1 },
-    ]);
-  });
-
-  it("packs overlapping clips onto extra rows", () => {
-    expect(
-      packOverlappingClips([clip("a", 0, 2), clip("b", 1, 2), clip("c", 2, 1)]).map((row) =>
-        row.map((item) => item.id),
-      ),
-    ).toEqual([["a", "c"], ["b"]]);
-  });
-
-  it("builds sequence lanes from timeline tracks, leaving out BGM plays", () => {
+  it("builds one page lane per track, leaving out nested clips and BGM plays", () => {
     const timeline: SavedTimeline = {
       durationSec: 5,
       tracks: [
@@ -111,7 +71,6 @@ describe("timeline view", () => {
     const lanes = buildTimelineLanes(timeline, itemsById);
     expect(lanes.map((lane) => ({ id: lane.id, label: lane.label }))).toEqual([
       { id: "sequence:root", label: "sequence" },
-      { id: "sequence:nested:0", label: "" },
     ]);
     expect(lanes[0]?.clips).toEqual([
       {
@@ -122,9 +81,6 @@ describe("timeline view", () => {
         kind: "page",
         pageType: "main",
       },
-    ]);
-    expect(lanes[1]?.clips).toEqual([
-      { id: "tts-1", startSec: 1, durationSec: 2, label: "Hello", kind: "nested" },
     ]);
   });
 
