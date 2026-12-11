@@ -29,6 +29,7 @@ import { validateChangeSet } from "@/app/features/editor/lib/validate-save-chang
 import type { PageFormValues } from "@/app/features/page/model/page-form-schema";
 import { createBlankPageInput } from "@/app/features/page/lib/page-draft";
 import { createG2pItem } from "@/_schemas/__tests__/g2p-fixture";
+import { createPageFormTarget } from "@/app/features/page/lib/__tests__/page-form-target";
 
 function pageSnapshot(
   overrides: Partial<Extract<PageFormValues, { type: "main" }>> = {},
@@ -76,14 +77,9 @@ describe("page form sync", () => {
     const sync = createPageFormWatchSync((_pageId, page) => {
       calls.push(page);
     });
-    let values = pageSnapshot();
-    const form = {
-      getValues: () => values,
-      setValue: (name: "tts", next: PageFormValues["tts"]) => {
-        values = { ...values, [name]: next };
-        sync.sync("page-1", () => form.getValues());
-      },
-    };
+    const form = createPageFormTarget(pageSnapshot(), () => {
+      sync.sync("page-1", () => form.getValues());
+    });
     const g2pPage = pageSnapshot({
       tts: [
         {
@@ -106,13 +102,7 @@ describe("page form sync", () => {
       calls.push(page);
       store.getState().upsertPage(pageId, page);
     });
-    let values = pageSnapshot();
-    const form = {
-      getValues: () => values,
-      setValue: (name: "tts", next: PageFormValues["tts"]) => {
-        values = { ...values, [name]: next };
-      },
-    };
+    const form = createPageFormTarget(pageSnapshot());
     const g2p = createG2pItem("analyzed");
     const g2pPage = pageSnapshot({
       tts: [

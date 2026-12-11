@@ -3,7 +3,6 @@ import { useFormContext } from "react-hook-form";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/_shared/lib/error-message";
 import type { PageFormValues } from "@/app/features/page/model/page-form-schema";
-import type { TtsFormValues } from "@/app/features/tts/model/tts-form-schema";
 import { useEditor } from "@/app/features/editor";
 import {
   useProjectRoute,
@@ -83,14 +82,16 @@ function useTtsCommands() {
           return;
         }
 
-        const tts = form
-          .getValues("tts")
-          .map((entry) =>
-            entry.id === ttsId
-              ? ({ ...entry, speech: { ...entry.speech, g2p: result.g2p } } as TtsFormValues)
-              : entry,
+        // Set the row path, not the `tts` root: a root set regenerates every useFieldArray key.
+        const index = form.getValues("tts").findIndex((entry) => entry.id === ttsId);
+        if (index >= 0) {
+          const entry = form.getValues(`tts.${index}`);
+          form.setValue(
+            `tts.${index}.speech`,
+            { ...entry.speech, g2p: result.g2p },
+            { shouldDirty: true },
           );
-        form.setValue("tts", tts, { shouldDirty: true });
+        }
         // A fresh prosody can come back with the saved kana; the form sync skips a page equal to
         // the last saved one, so mark it here for the save to re-synthesize with the new prosody.
         upsertPage(pageId, { ...form.getValues() });

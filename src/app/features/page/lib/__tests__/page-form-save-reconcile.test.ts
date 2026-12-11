@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_TIMELINE } from "@/_schemas";
 import { createG2pItem } from "@/_schemas/__tests__/g2p-fixture";
+import { createPageFormTarget } from "@/app/features/page/lib/__tests__/page-form-target";
 import type { PageFormValues } from "@/app/features/page/model/page-form-schema";
 import {
   applyPageFormSavedSpeech,
@@ -62,15 +63,10 @@ function createActivePageForm(
   page: PageFormValues,
   upsertPage: (pageId: string, next: PageFormValues) => void,
 ) {
-  let values = page;
   const sync = createPageFormWatchSync(upsertPage);
-  const form = {
-    getValues: () => values,
-    setValue: (name: "tts", next: PageFormValues["tts"]) => {
-      values = { ...values, [name]: next };
-      sync.sync(page.id, () => form.getValues());
-    },
-  };
+  const form = createPageFormTarget(page, () => {
+    sync.sync(page.id, () => form.getValues());
+  });
   return { form, sync };
 }
 

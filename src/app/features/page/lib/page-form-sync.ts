@@ -1,4 +1,5 @@
 import type { PageFormValues } from "@/app/features/page/model/page-form-schema";
+import type { TtsFormValues } from "@/app/features/tts/model/tts-form-schema";
 import { pageFormSchema } from "@/app/features/page/model/page-form-schema";
 import type { EditorSessionState } from "@/app/features/editor/store/editor-session-state";
 import { mergeSavedSpeechIntoPageForm } from "@/app/features/editor/lib/project-form-conversion";
@@ -59,11 +60,16 @@ export function validatePageFormSnapshot(page: PageFormValues) {
   return pageFormSchema.parse(page);
 }
 
-type PageFormSpeechTarget = {
+/** Row fields `mergeSavedSpeechIntoPageForm` may replace. Set per row path, never the `tts` root: a root set regenerates every useFieldArray key and remounts all rows. */
+const SAVED_SPEECH_TTS_FIELDS = ["speech", "avatar", "avatarSource"] as const;
+
+type SavedSpeechTtsField = (typeof SAVED_SPEECH_TTS_FIELDS)[number];
+
+export type PageFormSpeechTarget = {
   getValues: () => PageFormValues;
   setValue: (
-    name: "tts",
-    value: PageFormValues["tts"],
+    name: `tts.${number}.${SavedSpeechTtsField}`,
+    value: TtsFormValues[SavedSpeechTtsField],
     options?: { shouldDirty?: boolean; shouldTouch?: boolean; shouldValidate?: boolean },
   ) => void;
 };
@@ -85,10 +91,20 @@ export function applyPageFormSavedSpeech(
   if (next === current) {
     return null;
   }
-  form.setValue("tts", next.tts, {
-    shouldDirty: false,
-    shouldTouch: false,
-    shouldValidate: false,
+  next.tts.forEach((item, index) => {
+    const previous = current.tts[index];
+    if (item === previous) {
+      return;
+    }
+    for (const field of SAVED_SPEECH_TTS_FIELDS) {
+      if (item[field] !== previous?.[field]) {
+        form.setValue(`tts.${index}.${field}`, item[field], {
+          shouldDirty: false,
+          shouldTouch: false,
+          shouldValidate: false,
+        });
+      }
+    }
   });
   return next;
 }
