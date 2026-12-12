@@ -42,20 +42,20 @@ importers:
         specifier: 5.4.0
         version: 5.4.0(react-hook-form@7.79.0(react@19.2.7))
       '@hyperframes/core':
-        specifier: 0.9.56
-        version: 0.9.56(@types/node@26.6.6)
+        specifier: 0.10.33
+        version: 0.10.33(@types/node@26.6.6)
       '@hyperframes/player':
-        specifier: 0.9.56
-        version: 0.9.56
+        specifier: 0.10.33
+        version: 0.10.33
       '@ikg-systems/moyo':
         specifier: 0.1.2
         version: 0.1.2
       '@inurun/frame-animation':
         specifier: 1.1.1
-        version: 1.1.1(@inurun/vite-plugin-hyperframes-jsx@0.3.1(vite@8.0.16(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.22.4)))(gsap@3.15.0)
+        version: 1.1.1(@inurun/vite-plugin-hyperframes-jsx@0.3.5(vite@8.0.16(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.22.4)))(gsap@3.15.0)
       '@inurun/vite-plugin-hyperframes-jsx':
-        specifier: 0.3.1
-        version: 0.3.1(vite@8.0.16(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.22.4))
+        specifier: 0.3.5
+        version: 0.3.5(vite@8.0.16(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.22.4))
       '@lezer/highlight':
         specifier: 1.2.3
         version: 1.2.3
@@ -96,8 +96,8 @@ importers:
         specifier: 4.12.25
         version: 4.12.25
       hyperframes:
-        specifier: 0.9.56
-        version: 0.9.56(@types/node@26.6.6)
+        specifier: 0.10.33
+        version: 0.10.33(@types/node@26.6.6)
       lottie-web:
         specifier: 5.13.0
         version: 5.13.0
@@ -1094,20 +1094,23 @@ packages:
     peerDependencies:
       react-hook-form: ^7.55.0
 
-  '@hyperframes/core@0.9.56':
-    resolution: {integrity: sha512-gEYIf1rbUoQmCzn13lGF2yYuWYcwt68jNBYGyO7h1VIT4l0u8/Ltv991Y5GF1Ihr8a+8/XWs9ffWkgOb38sRxg==, tarball: https://registry.npmjs.org/@hyperframes/core/-/core-0.9.56.tgz}
+  '@hyperframes/core@0.10.33':
+    resolution: {integrity: sha512-o6E84d5UzPbcXgN1PRGYAKIPrAq6GvV6IyzEo7MJynBbDUKZC//cpCnONqKrDeiorX8Vx60H81mEGnJaXd6qZA==, tarball: https://registry.npmjs.org/@hyperframes/core/-/core-0.10.33.tgz}
 
-  '@hyperframes/lint@0.9.56':
-    resolution: {integrity: sha512-eZenn3AJB0iPRPkuh6gSiaPmVVeqEiFm75zd1fj3oxy+wVq/6RyqH4Lqpb1zh3yGgt58+Cn0GeyyCZX/E6Buqw==, tarball: https://registry.npmjs.org/@hyperframes/lint/-/lint-0.9.56.tgz}
+  '@hyperframes/lint@0.10.33':
+    resolution: {integrity: sha512-KjIO2ZpBiWcS1oze9FgTyEeiLzgNyNOflie8Cjxr0DVFZ2zPMEuZ8/GvcXC0iRPMjYJoStyjNdwewbPtg14QTg==, tarball: https://registry.npmjs.org/@hyperframes/lint/-/lint-0.10.33.tgz}
 
-  '@hyperframes/parsers@0.9.56':
-    resolution: {integrity: sha512-IFgWIUrRI0GViPmCU/7nzL/f/Dg9819bDOpmPy2P/74EkaBmumeE3kezDWquXRP5NPylAecV95biScP6xdYuGg==, tarball: https://registry.npmjs.org/@hyperframes/parsers/-/parsers-0.9.56.tgz}
+  '@hyperframes/parsers@0.10.33':
+    resolution: {integrity: sha512-oxSRRImnCYXFpT+6cFSbmbx4CX3rtNoAcUKCP01hJmFbhaGLK5mLQUBIGqsI6r3PuOGWn/vTUa3Z+elWihf2DA==, tarball: https://registry.npmjs.org/@hyperframes/parsers/-/parsers-0.10.33.tgz}
 
-  '@hyperframes/player@0.9.56':
-    resolution: {integrity: sha512-A4UjGrk+DTkHiWOY4Jkm2RUG0NNzZmuj6hV7eb+Rm+Lr9ZSKlxc+EKUkeW0NKERJErN+x9qOHKwIBEbYp28DVg==, tarball: https://registry.npmjs.org/@hyperframes/player/-/player-0.9.56.tgz}
+  '@hyperframes/player@0.10.33':
+    resolution: {integrity: sha512-dm9J2HuQ3ZfyvV5Pky0egyZ2cQuGkTQPVxyQh4VegQkBYOhhscBFDZ87mcp/8BdDE11Tp25J+Ypf+qgtbODDVA==, tarball: https://registry.npmjs.org/@hyperframes/player/-/player-0.10.33.tgz}
 
-  '@hyperframes/studio-server@0.9.56':
-    resolution: {integrity: sha512-+/eJZOvqDc2YtKLD3Ubf/o7VkNll+nkA0Xj4pxDmIpC5Spxkn6CHBJ4xYVh/lfPh8xr/S33wuKSlweeB8iOlKQ==, tarball: https://registry.npmjs.org/@hyperframes/studio-server/-/studio-server-0.9.56.tgz}
+  '@hyperframes/share@0.10.33':
+    resolution: {integrity: sha512-oxbH5m+3XmQRoY8JwijGUvU1NC2tjrOfn1VxDQV8o5ySCXjypVliT80UkX5o3hqFHvAxWQEM01fDfik2PFeblg==, tarball: https://registry.npmjs.org/@hyperframes/share/-/share-0.10.33.tgz}
+
+  '@hyperframes/studio-server@0.10.33':
+    resolution: {integrity: sha512-3LZuzxArgeUc2WRF9ICaFJuR64N7sRwBOZmcGjUPoNheuVyra2uVjuw9d26HphieRvoQ+F6aEccnHP+L/rKXtQ==, tarball: https://registry.npmjs.org/@hyperframes/studio-server/-/studio-server-0.10.33.tgz}
 
   '@ikg-systems/moyo@0.1.2':
     resolution: {integrity: sha512-ot0btpLoUxxNtM70Lh+6pe8xBlUXE/EIXT41rp4kkW/nvSK+KysBZgSngSWQ19P+oj9cT6zLSSJ/JG67EKyX+g==, tarball: https://registry.npmjs.org/@ikg-systems/moyo/-/moyo-0.1.2.tgz}
@@ -1437,9 +1440,12 @@ packages:
     peerDependencies:
       '@inurun/vite-plugin-hyperframes-jsx': ^0.2.1
       gsap: ^3.12.0
+    peerDependenciesMeta:
+      '@inurun/vite-plugin-hyperframes-jsx':
+        optional: true
 
-  '@inurun/vite-plugin-hyperframes-jsx@0.3.1':
-    resolution: {integrity: sha512-i7KGaxWpPXN5vPckSaNPxYl6cfzUKlwWy7xqOCF9JOqIGU29WiRvhcUaL1NySB4V6jEBDkNZhbWegV5I8EDg0A==, tarball: https://npm.pkg.github.com/download/@inurun/vite-plugin-hyperframes-jsx/0.3.1/ccc9926484358f17d131049bf0406611080acb1d}
+  '@inurun/vite-plugin-hyperframes-jsx@0.3.5':
+    resolution: {integrity: sha512-o/75SidPpZBVPYgOpqnPRKFW1XZ0N0AoAoDeiQZwv2txokNQxEFb5cNyI8qQahPbtcyImA2ybPTCz2TCIbjqng==, tarball: https://npm.pkg.github.com/download/@inurun/vite-plugin-hyperframes-jsx/0.3.5/c75d98a523030c0c351f3ca0d356c6deaff6f5b5}
     engines: {node: '>=26'}
     peerDependencies:
       vite: '>=8'
@@ -2681,6 +2687,9 @@ packages:
   csstype@3.2.3:
     resolution: {integrity: sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ==, tarball: https://registry.npmjs.org/csstype/-/csstype-3.2.3.tgz}
 
+  csstype@3.2.4:
+    resolution: {integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==, tarball: https://registry.npmjs.org/csstype/-/csstype-3.2.4.tgz}
+
   data-uri-to-buffer@4.0.1:
     resolution: {integrity: sha512-0R9ikRb668HB7QDxT1vkpuUBtqc53YyAwMwGeUFKRojY/NWKvdZ+9UYtRfGmhqNbRkTSVpMbmyhXipFFv2cb/A==, tarball: https://registry.npmjs.org/data-uri-to-buffer/-/data-uri-to-buffer-4.0.1.tgz}
     engines: {node: '>= 12'}
@@ -3173,9 +3182,9 @@ packages:
     resolution: {integrity: sha512-eKCa6bwnJhvxj14kZk5NCPc6Hb6BdsU9DZcOnmQKSnO1VKrfV0zCvtttPZUsBvjmNDn8rpcJfpwSYnHBjc95MQ==, tarball: https://registry.npmjs.org/human-signals/-/human-signals-8.0.1.tgz}
     engines: {node: '>=18.18.0'}
 
-  hyperframes@0.9.56:
-    resolution: {integrity: sha512-N8VwMks0xcKkCHPEFBCN3OAzpzg9cEKY1BK3P3+4iAV1D08Prt0Cgi5XxlFtUvG73j5kPMCknaj8ztp3/O9WKw==, tarball: https://registry.npmjs.org/hyperframes/-/hyperframes-0.9.56.tgz}
-    engines: {node: '>=22'}
+  hyperframes@0.10.33:
+    resolution: {integrity: sha512-95wZggvuCq4ioHL/ytTIfw+qAC7vvXbUm0h1kjJ2qZnIPKb9yBzEmUMnugmi9uR6DfGAqn0DApNvu8CHc7YpNA==, tarball: https://registry.npmjs.org/hyperframes/-/hyperframes-0.10.33.tgz}
+    engines: {node: '>=22.19.0'}
     hasBin: true
 
   iconv-lite@0.6.3:
@@ -4653,12 +4662,12 @@ packages:
     resolution: {integrity: sha512-cRZYrTDwWznlnRiPjggAGxZXanty6M8RV1ff8Wm4LWXBp7/IG8v5DnOm74DtUBp9OONpK75YlPnIjQqX0dBDtA==, tarball: https://registry.npmjs.org/undici/-/undici-7.28.0.tgz}
     engines: {node: '>=20.18.1'}
 
-  undici@7.30.1:
-    resolution: {integrity: sha512-03KrMbjIFDWQR5RNPrSw3bd1r12JpyFQl9/yxjUbJtqkjmllqC5lFjZh6ujeuJCKr8EOQvRW872Oy/az+nLYxg==, tarball: https://registry.npmjs.org/undici/-/undici-7.30.1.tgz}
-    engines: {node: '>=20.18.1'}
-
   undici@8.10.0:
     resolution: {integrity: sha512-HvltHd7avK13QIw/oLe4qoOLyoVSoafqJ2jYOrtMRBkbYT31eiBQ8O0ehRKZiEZCMEyLFQNIADpgCWC5fALvYQ==, tarball: https://registry.npmjs.org/undici/-/undici-8.10.0.tgz}
+    engines: {node: '>=22.19.0'}
+
+  undici@8.13.0:
+    resolution: {integrity: sha512-mxbeyRlRhHUTWE1zf/FwDOXTKMhE1vMQRz/o2oOir/5fIWsB79TeZrByMkj019EdDuxPg03jprCjFLxLkmxTCQ==, tarball: https://registry.npmjs.org/undici/-/undici-8.13.0.tgz}
     engines: {node: '>=22.19.0'}
 
   unicode-properties@1.4.1:
@@ -5663,12 +5672,12 @@ snapshots:
       '@standard-schema/utils': 0.3.0
       react-hook-form: 7.79.0(react@19.2.7)
 
-  '@hyperframes/core@0.9.56(@types/node@26.6.6)':
+  '@hyperframes/core@0.10.33(@types/node@26.6.6)':
     dependencies:
       '@chenglou/pretext': 0.0.5
-      '@hyperframes/lint': 0.9.56
-      '@hyperframes/parsers': 0.9.56
-      '@hyperframes/studio-server': 0.9.56(@types/node@26.6.6)
+      '@hyperframes/lint': 0.10.33
+      '@hyperframes/parsers': 0.10.33
+      '@hyperframes/studio-server': 0.10.33(@types/node@26.6.6)
       acorn: 8.17.0
       linkedom: 0.18.13
       postcss: 8.5.15
@@ -5679,9 +5688,9 @@ snapshots:
       - '@types/node'
       - canvas
 
-  '@hyperframes/lint@0.9.56':
+  '@hyperframes/lint@0.10.33':
     dependencies:
-      '@hyperframes/parsers': 0.9.56
+      '@hyperframes/parsers': 0.10.33
       acorn: 8.17.0
       acorn-walk: 8.3.5
       htmlparser2: 10.1.0
@@ -5692,7 +5701,7 @@ snapshots:
     transitivePeerDependencies:
       - canvas
 
-  '@hyperframes/parsers@0.9.56':
+  '@hyperframes/parsers@0.10.33':
     dependencies:
       '@babel/parser': 7.29.7
       acorn: 8.17.0
@@ -5700,22 +5709,36 @@ snapshots:
       entities: 7.0.1
       linkedom: 0.18.13
       magic-string: 0.30.21
+      postcss: 8.5.15
       recast: 0.23.21
     transitivePeerDependencies:
       - canvas
 
-  '@hyperframes/player@0.9.56':
+  '@hyperframes/player@0.10.33':
     dependencies:
-      '@hyperframes/core': 0.9.56(@types/node@26.6.6)
+      '@hyperframes/core': 0.10.33(@types/node@26.6.6)
     transitivePeerDependencies:
       - canvas
 
-  '@hyperframes/studio-server@0.9.56(@types/node@26.6.6)':
+  '@hyperframes/share@0.10.33':
     dependencies:
-      '@hyperframes/core': 0.9.56(@types/node@26.6.6)
-      '@hyperframes/parsers': 0.9.56
+      '@hyperframes/parsers': 0.10.33
+      acorn: 8.17.0
+      acorn-walk: 8.3.5
+      css-tree: 3.2.1
+      ignore: 5.3.2
+      linkedom: 0.18.13
+    transitivePeerDependencies:
+      - canvas
+
+  '@hyperframes/studio-server@0.10.33(@types/node@26.6.6)':
+    dependencies:
+      '@hyperframes/core': 0.10.33(@types/node@26.6.6)
+      '@hyperframes/parsers': 0.10.33
+      '@hyperframes/share': 0.10.33
       hono: 4.13.18
       linkedom: 0.18.13
+      parse5: 8.0.1
       postcss: 8.5.15
       postcss-selector-parser: 7.2.1
     optionalDependencies:
@@ -5936,14 +5959,15 @@ snapshots:
   '@img/sharp-win32-x64@0.35.5':
     optional: true
 
-  '@inurun/frame-animation@1.1.1(@inurun/vite-plugin-hyperframes-jsx@0.3.1(vite@8.0.16(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.22.4)))(gsap@3.15.0)':
+  '@inurun/frame-animation@1.1.1(@inurun/vite-plugin-hyperframes-jsx@0.3.5(vite@8.0.16(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.22.4)))(gsap@3.15.0)':
     dependencies:
-      '@inurun/vite-plugin-hyperframes-jsx': 0.3.1(vite@8.0.16(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.22.4))
       gsap: 3.15.0
+    optionalDependencies:
+      '@inurun/vite-plugin-hyperframes-jsx': 0.3.5(vite@8.0.16(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.22.4))
 
-  '@inurun/vite-plugin-hyperframes-jsx@0.3.1(vite@8.0.16(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.22.4))':
+  '@inurun/vite-plugin-hyperframes-jsx@0.3.5(vite@8.0.16(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.22.4))':
     dependencies:
-      csstype: 3.2.3
+      csstype: 3.2.4
       vite: 8.0.16(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.22.4)
 
   '@isaacs/fs-minipass@4.0.1':
@@ -7106,6 +7130,8 @@ snapshots:
 
   csstype@3.2.3: {}
 
+  csstype@3.2.4: {}
+
   data-uri-to-buffer@4.0.1: {}
 
   data-uri-to-buffer@5.0.1: {}
@@ -7673,7 +7699,7 @@ snapshots:
 
   human-signals@8.0.1: {}
 
-  hyperframes@0.9.56(@types/node@26.6.6):
+  hyperframes@0.10.33(@types/node@26.6.6):
     dependencies:
       '@hono/node-server': 2.1.8(hono@4.13.18)
       '@puppeteer/browsers': 3.2.3(yauzl@3.4.0)
@@ -7691,7 +7717,7 @@ snapshots:
       open: 10.2.0
       postcss: 8.5.15
       puppeteer-core: 25.12.0(yauzl@3.4.0)
-      undici: 7.30.1
+      undici: 8.13.0
       yauzl: 3.4.0
     optionalDependencies:
       sharp: 0.35.5(@types/node@26.6.6)
@@ -9312,9 +9338,9 @@ snapshots:
 
   undici@7.28.0: {}
 
-  undici@7.30.1: {}
-
   undici@8.10.0: {}
+
+  undici@8.13.0: {}
 
   unicode-properties@1.4.1:
     dependencies:
