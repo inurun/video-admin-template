@@ -45,11 +45,17 @@ describe("page selection", () => {
   });
 
   it("inserts after the selected page, or at the end when none is selected", () => {
-    expect(resolveInsertPageIndex(1, 3)).toBe(2);
-    expect(resolveInsertPageIndex(2, 3)).toBe(3);
-    expect(resolveInsertPageIndex(0, 3)).toBe(1);
-    expect(resolveInsertPageIndex(null, 3)).toBe(3);
-    expect(resolveInsertPageIndex(null, 0)).toBe(0);
+    const order = ["a", "b", "c"];
+    expect(resolveInsertPageIndex(order, "b")).toBe(2);
+    expect(resolveInsertPageIndex(order, "c")).toBe(3);
+    expect(resolveInsertPageIndex(order, "a")).toBe(1);
+    expect(resolveInsertPageIndex(order, null)).toBe(3);
+    expect(resolveInsertPageIndex([], null)).toBe(0);
+  });
+
+  it("inserts at the end when the selected page is not in the sequence", () => {
+    expect(resolveInsertPageIndex(["a", "b", "c"], "missing")).toBe(3);
+    expect(resolveInsertPageIndex([], "missing")).toBe(0);
   });
 
   it("resolves the selected page after removing a page", () => {

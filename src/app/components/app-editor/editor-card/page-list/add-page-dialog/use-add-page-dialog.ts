@@ -8,9 +8,16 @@ import {
   type PageType,
   type TransitionVariant,
 } from "@/_schemas";
-import { createBlankPageInput, createBlankTransitionInput } from "@/app/features/page";
+import {
+  createBlankPageInput,
+  createBlankTransitionInput,
+  resolveInsertPageIndex,
+} from "@/app/features/page";
 import { useEditorSession } from "@/app/features/editor";
-import { useProjectRoute } from "@/app/features/project/context/project-route-context";
+import {
+  useProjectRoute,
+  useSelectedPageId,
+} from "@/app/features/project/context/project-route-context";
 import { getProjectPageHref } from "@/app/features/project/lib/project-route";
 
 const PAGE_TYPE_VALUES = pageTypeSchema.options;
@@ -51,6 +58,7 @@ function parseAddableType(
 export function useAddPageDialog() {
   const insertSequenceItem = useEditorSession((state) => state.insertSequenceItem);
   const sequenceOrder = useEditorSession((state) => state.sequenceOrder);
+  const selectedPageId = useSelectedPageId();
   const { projectPath, navigate } = useProjectRoute();
   const [open, setOpen] = useState(false);
   const form = useForm<AddPageFormValues>({
@@ -94,7 +102,7 @@ export function useAddPageDialog() {
             title: values.title,
             type: parsed.type,
           });
-    insertSequenceItem(item, sequenceOrder.length);
+    insertSequenceItem(item, resolveInsertPageIndex(sequenceOrder, selectedPageId));
     if (projectPath) {
       navigate(getProjectPageHref(projectPath, item.id));
     }

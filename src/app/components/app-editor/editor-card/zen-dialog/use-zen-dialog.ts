@@ -37,7 +37,6 @@ export function useZenDialog() {
     },
     [projectPath],
   );
-  const selectedPageIndex = selectedPageId ? sequenceOrder.indexOf(selectedPageId) : -1;
 
   const { aliases, aliasErrors } = useMemo(() => {
     const result = createAliasMap(voices, voiceSettings);
@@ -89,10 +88,7 @@ export function useZenDialog() {
       return;
     }
 
-    const startIndex = resolveInsertPageIndex(
-      selectedPageIndex === -1 ? null : selectedPageIndex,
-      sequenceOrder.length,
-    );
+    const startIndex = resolveInsertPageIndex(sequenceOrder, selectedPageId);
     parsed.pages.forEach((page, index) => {
       insertSequenceItem(page, startIndex + index);
     });
@@ -108,8 +104,8 @@ export function useZenDialog() {
     parsed.errors.length,
     parsed.pages,
     projectPath,
-    selectedPageIndex,
-    sequenceOrder.length,
+    selectedPageId,
+    sequenceOrder,
     setSource,
   ]);
 

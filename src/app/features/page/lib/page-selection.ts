@@ -40,9 +40,10 @@ export function resolvePageIndexFromFieldCount(
   return current < pageCount ? current : pageCount - 1;
 }
 
-export function resolveInsertPageIndex(selectedPageIndex: number | null, pageCount: number) {
-  if (selectedPageIndex === null) {
-    return pageCount;
+export function resolveInsertPageIndex(sequenceOrder: string[], selectedPageId: string | null) {
+  const selectedPageIndex = selectedPageId === null ? -1 : sequenceOrder.indexOf(selectedPageId);
+  if (selectedPageIndex === -1) {
+    return sequenceOrder.length;
   }
 
   return selectedPageIndex + 1;
