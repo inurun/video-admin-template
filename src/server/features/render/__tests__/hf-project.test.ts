@@ -43,7 +43,16 @@ describe("prepareHfRenderProject", () => {
     expect(html).toContain('<base href="./" />');
     expect(html).toContain('<script type="module" src="hf/assets/entry.js"></script>');
     expect(html).toContain('<link rel="stylesheet" href="hf/assets/entry.css" />');
-    expect(await fs.readlink(path.join(dir, "hf"))).toBe(bundleDir);
+  });
+
+  it("copies the bundle instead of linking it", async () => {
+    const { bundleDir, dir } = await setup();
+    await prepareHfRenderProject({ ...input, dir, bundleDir });
+
+    expect((await fs.lstat(path.join(dir, "hf"))).isSymbolicLink()).toBe(false);
+    expect(await fs.readFile(path.join(dir, "hf/.vite/manifest.json"), "utf8")).toBe(
+      await fs.readFile(path.join(bundleDir, ".vite/manifest.json"), "utf8"),
+    );
   });
 
   it("links every public entry", async () => {

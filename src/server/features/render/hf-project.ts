@@ -9,8 +9,8 @@ import { assetsFromManifest } from "@/server/features/hf-preview/bundle-assets";
 
 /** `vite build -c vite.hf.config.ts` output. */
 export const HF_BUNDLE_DIR = path.join(PROJECT_ROOT, "dist/hf");
-/** Where the bundle is linked inside a render project. */
-const BUNDLE_LINK = "hf";
+/** Where the bundle is copied inside a render project. */
+const BUNDLE_SUBDIR = "hf";
 
 /** Builds the video bundle into `dist/hf` (~1–3 s); Vite is a dev dependency. */
 export async function buildHfBundle() {
@@ -37,7 +37,9 @@ export type PrepareHfRenderProjectInput = {
 
 /**
  * A file-based HF project for `hyperframes render` / `snapshot`: the render-mode composition
- * HTML, the bundle and the public dirs as symlinks. The CLI injects its own runtime.
+ * HTML, a copy of the bundle and the public dirs as symlinks. The CLI's file server rejects
+ * scripts reached through a symlink out of the project, so only the bundle is copied.
+ * The CLI injects its own runtime.
  */
 export async function prepareHfRenderProject(input: PrepareHfRenderProjectInput) {
   const { dir, bundleDir, project, timeline, schedules } = input;
@@ -49,7 +51,7 @@ export async function prepareHfRenderProject(input: PrepareHfRenderProjectInput)
   const publicNames = await fs.readdir(PUBLIC_DIR);
   await Promise.all([
     ...publicNames.map((name) => fs.symlink(path.join(PUBLIC_DIR, name), path.join(dir, name))),
-    fs.symlink(bundleDir, path.join(dir, BUNDLE_LINK)),
+    fs.cp(bundleDir, path.join(dir, BUNDLE_SUBDIR), { recursive: true }),
     fs.writeFile(
       path.join(dir, "index.html"),
       buildCompositionHtml({
@@ -58,7 +60,7 @@ export async function prepareHfRenderProject(input: PrepareHfRenderProjectInput)
         schedules,
         fps: VIDEO_FPS,
         mode: "render",
-        assets: assetsFromManifest(manifest, HF_ENTRY, `${BUNDLE_LINK}/`),
+        assets: assetsFromManifest(manifest, HF_ENTRY, `${BUNDLE_SUBDIR}/`),
         baseHref: "./",
       }),
     ),
